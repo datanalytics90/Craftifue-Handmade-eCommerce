@@ -6,10 +6,10 @@ import '@fontsource/lato/700.css';
 import '@fontsource/dancing-script/700.css';
 import './globals.css';
 import { getCatalog } from '@/lib/store';
+import { getSettings } from '@/lib/settings';
 import CatalogProvider from './components/Catalog';
 import Chrome from './components/Chrome';
 import Footer from './components/Footer';
-import Reveal from './components/Reveal';
 import SiteAnalytics from './components/SiteAnalytics';
 
 export const metadata: Metadata = {
@@ -20,12 +20,14 @@ export const metadata: Metadata = {
 export const revalidate = 60;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { announcement } = await getSettings();
   return (
     <html lang="en-IN">
       <body>
         <a className="skip" href="#main">Skip to content</a>
+        {announcement && <Chrome><p className="announce">{announcement}</p></Chrome>}
         <CatalogProvider products={await getCatalog()}>{children}</CatalogProvider>
-        <Chrome><Footer /><Reveal /></Chrome>
+        <Chrome><Footer /></Chrome>
         <SiteAnalytics />
       </body>
     </html>

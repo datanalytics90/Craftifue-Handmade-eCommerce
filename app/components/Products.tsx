@@ -22,7 +22,7 @@ export default function Products() {
       <ul className="grid">
         {shown.map((p) => <ProductCard key={p.slug} product={p} />)}
       </ul>
-      <p className="demo-note">Demo catalogue. Images are illustrative and not photos of actual stock.</p>
+      <p className="demo-note">Pictures are illustrative, not photos of the actual item.</p>
     </section>
   );
 }

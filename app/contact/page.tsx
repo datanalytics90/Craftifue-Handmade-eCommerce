@@ -1,19 +1,21 @@
 import type { Metadata } from 'next';
-import { footer } from '@/lib/content';
+import { getSettings } from '@/lib/settings';
 import { ContactForm } from '../components/Forms';
 import Shell from '../components/Shell';
 
 export const metadata: Metadata = { title: 'Contact | Craftifue' };
-export default function Contact() {
+export default async function Contact() {
+  const s = await getSettings();
   return (
     <Shell crumbs={[['Contact']]}>
       <div className="page-head"><h1>Contact</h1><p>Questions about a piece, a kit or an order.</p></div>
       <div className="split even section tight">
         <div className="info-block">
           <h2>Reach us</h2>
-          <p>{footer.email ?? 'Business email to be added'}</p>
-          <p>{footer.phone ?? 'Phone number to be added'}</p>
-          <p>Opening hours to be added</p>
+          {s.supportEmail && <p><a href={`mailto:${s.supportEmail}`}>{s.supportEmail}</a></p>}
+          {s.supportPhone && <p><a href={`tel:${s.supportPhone}`}>{s.supportPhone}</a></p>}
+          {/^\d{10,15}$/.test(s.whatsapp) && <p><a href={`https://wa.me/${s.whatsapp}`} rel="noreferrer">WhatsApp us</a></p>}
+          {s.businessAddress && <p>{s.businessAddress}</p>}
         </div>
         <ContactForm />
       </div>

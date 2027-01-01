@@ -1,21 +1,25 @@
 import Link from 'next/link';
 import { benefits, custom, feature, hero, intro } from '@/lib/content';
 import { photos } from '@/lib/photos';
+import { liveBanners } from '@/lib/banners';
 import Arrow from './components/Arrow';
 import Header from './components/Header';
 import Icon from './components/Icon';
 import Products from './components/Products';
 
-export default function Home() {
+export default async function Home() {
+  const banners = await liveBanners();
+  const top = banners.find((b) => b.placement === 'HERO');
+  const strip = banners.filter((b) => b.placement !== 'HERO');
   return (
     <main id="main">
       <section className="hero">
-        <img className="cover" src={photos.hero} alt="" fetchPriority="high" />
+        <img className="cover" src={top?.image ?? photos.hero} alt="" fetchPriority="high" />
         <Header tone="light" />
         <div className="hero-title">
-          <h1>{hero.headline}</h1>
+          <h1>{top?.title ?? hero.headline}</h1>
           <div className="hero-actions">
-            <Link className="pill pill-cream" href={hero.cta.href}>{hero.cta.label}<Arrow /></Link>
+            <Link className="pill pill-cream" href={top?.href ?? hero.cta.href}>{top?.ctaLabel || hero.cta.label}<Arrow /></Link>
             <Link className="play" href={hero.story.href} aria-label={hero.story.label}>
               <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 2l10 6-10 6z" fill="currentColor" /></svg>
             </Link>
@@ -50,6 +54,12 @@ export default function Home() {
       </section>
 
       <Products />
+
+      {strip.length > 0 && (
+        <section className="section banners">
+          {strip.map((b) => <Link key={b.id} href={b.href}><img src={b.image} alt="" loading="lazy" /><b>{b.title}</b>{b.subtitle && <span>{b.subtitle}</span>}</Link>)}
+        </section>
+      )}
 
       <section className="feature">
         <img className="cover" src={photos.feature} alt="" loading="lazy" />

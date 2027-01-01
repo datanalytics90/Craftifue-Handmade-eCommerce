@@ -9,6 +9,8 @@ import { useCart } from './useCart';
 
 export default function Header({ tone }: { tone: 'light' | 'dark' }) {
   const [open, setOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => setSignedIn(/(^|; )cf_in=1/.test(document.cookie)), []);
   const { count } = cartTotals(useCart().cart, useCatalog());
   useEffect(() => {
     if (!open) return;
@@ -32,8 +34,9 @@ export default function Header({ tone }: { tone: 'light' | 'dark' }) {
       </nav>
       <div className="header-tools">
         <SearchBox />
-        <Link href="/account" prefetch={false} className="icon-button" aria-label="Your account">
+        <Link href={signedIn ? '/account' : '/sign-in'} prefetch={false} className="account-button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-5 15-5 16 0" /></svg>
+          <span>{signedIn ? 'My account' : 'Sign in / Register'}</span>
         </Link>
         <Link href="/cart" className="icon-button" aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 7H6" /><circle cx="9" cy="20" r="1.4" /><circle cx="17" cy="20" r="1.4" /></svg>
