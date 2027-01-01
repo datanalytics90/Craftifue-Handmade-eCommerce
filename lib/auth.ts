@@ -6,22 +6,65 @@ import { hasDb, query } from './db';
 
 const COOKIE = 'cf_admin';
 const HOURS = 8;
+const CUSTOMER_COOKIE = 'cf_user';
+const CUSTOMER_HOURS = 30 * 24;
 // Compared against when no account matches, so timing does not reveal which emails exist.
 const DUMMY = bcrypt.hashSync('no-such-account', 12);
-const digest = (token: string) => createHash('sha256').update(token).digest('hex');
+export const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 
 export type Admin = { id: string; name: string; role: string };
 
-export async function signIn(email: string, password: string): Promise<boolean> {
+async function check(email: string, password: string, roles: string[]): Promise<string | null> {
   const [user] = await query<{ id: string; passwordHash: string }>(
-    `select id, "passwordHash" from "User" where lower(email) = lower($1) and role in ('ADMIN','STAFF') and not blocked`, [email.trim()]);
+    `select id, "passwordHash" from "User" where lower(email) = lower($1) and role::text = any($2) and not blocked`, [email.trim(), roles]);
   const match = await bcrypt.compare(password, user?.passwordHash || DUMMY);
-  if (!user || !match) return false;
-  const token = randomBytes(32).toString('base64url');
-  await query(`insert into "Session" (id, "userId", "expiresAt") values ($1, $2, (now() at time zone 'utc') + make_interval(hours => $3))`, [digest(token), user.id, HOURS]);
-  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: HOURS * 3600 });
-  return true;
+  return user && match ? user.id : null;
 }
+
+async function startSession(userId: string, cookie: string, hours: number, sameSite: 'strict' | 'lax') {
+  const token = randomBytes(32).toString('base64url');
+  await query(`insert into "Session" (id, "userId", "expiresAt") values ($1, $2, (now() at time zone 'utc') + make_interval(hours => $3))`, [digest(token), userId, hours]);
+  (await cookies()).set(cookie, token, { httpOnly: true, sameSite, secure: process.env.NODE_ENV === 'production', path: '/', maxAge: hours * 3600 });
+}
+
+async function endSession(cookie: string) {
+  const jar = await cookies();
+  const token = jar.get(cookie)?.value;
+  if (token) await query('delete from "Session" where id = $1', [digest(token)]);
+  jar.delete(cookie);
+}
+
+export async function signIn(email: string, password: string): Promise<boolean> {
+  const id = await check(email, password, ['ADMIN', 'STAFF']);
+  if (id) await startSession(id, COOKIE, HOURS, 'strict');
+  return !!id;
+}
+
+export async function signInCustomer(email: string, password: string): Promise<boolean> {
+  const id = await check(email, password, ['CUSTOMER']);
+  if (id) await startSession(id, CUSTOMER_COOKIE, CUSTOMER_HOURS, 'lax');
+  return !!id;
+}
+
+/** False when the email is already registered. */
+export async function signUp(name: string, email: string, password: string): Promise<boolean> {
+  const address = email.trim().toLowerCase();
+  const [row] = await query<{ id: string }>(`insert into "User" (id, email, name, "passwordHash")
+    select gen_random_uuid()::text, $1, $2, $3 where not exists (select 1 from "User" where lower(email) = $1)
+    on conflict do nothing returning id`, [address, name.trim(), await bcrypt.hash(password, 12)]);
+  if (row) await startSession(row.id, CUSTOMER_COOKIE, CUSTOMER_HOURS, 'lax');
+  return !!row;
+}
+
+export async function currentCustomer(): Promise<{ id: string; name: string; email: string } | null> {
+  const token = (await cookies()).get(CUSTOMER_COOKIE)?.value;
+  if (!token || !hasDb()) return null;
+  const [user] = await query<{ id: string; name: string; email: string }>(`select u.id, u.name, u.email from "Session" s join "User" u on u.id = s."userId"
+    where s.id = $1 and s."expiresAt" > (now() at time zone 'utc') and u.role = 'CUSTOMER' and not u.blocked`, [digest(token)]);
+  return user ?? null;
+}
+
+export const signOutCustomer = () => endSession(CUSTOMER_COOKIE);
 
 export async function currentAdmin(): Promise<Admin | null> {
   const token = (await cookies()).get(COOKIE)?.value;
@@ -36,9 +79,4 @@ export async function requireAdmin(): Promise<Admin> {
   return (await currentAdmin()) ?? redirect('/admin/login');
 }
 
-export async function signOut() {
-  const jar = await cookies();
-  const token = jar.get(COOKIE)?.value;
-  if (token) await query('delete from "Session" where id = $1', [digest(token)]);
-  jar.delete(COOKIE);
-}
+export const signOut = () => endSession(COOKIE);

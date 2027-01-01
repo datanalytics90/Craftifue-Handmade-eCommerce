@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Analytics } from '@vercel/analytics/next';
 import '@fontsource/instrument-serif';
 import '@fontsource-variable/montserrat';
 import '@fontsource/lato/400.css';
@@ -11,6 +10,7 @@ import CatalogProvider from './components/Catalog';
 import Chrome from './components/Chrome';
 import Footer from './components/Footer';
 import Reveal from './components/Reveal';
+import SiteAnalytics from './components/SiteAnalytics';
 
 export const metadata: Metadata = {
   title: 'Craftifue | Handmade pieces and DIY craft kits',
@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a className="skip" href="#main">Skip to content</a>
         <CatalogProvider products={await getCatalog()}>{children}</CatalogProvider>
         <Chrome><Footer /><Reveal /></Chrome>
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );

@@ -32,6 +32,9 @@ export default function Header({ tone }: { tone: 'light' | 'dark' }) {
       </nav>
       <div className="header-tools">
         <SearchBox />
+        <Link href="/account" prefetch={false} className="icon-button" aria-label="Your account">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-5 15-5 16 0" /></svg>
+        </Link>
         <Link href="/cart" className="icon-button" aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 7H6" /><circle cx="9" cy="20" r="1.4" /><circle cx="17" cy="20" r="1.4" /></svg>
           {count > 0 && <span key={count} className="badge">{count}</span>}

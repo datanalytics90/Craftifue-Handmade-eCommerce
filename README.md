@@ -27,5 +27,6 @@ The admin panel is at `/admin`. It needs one server-side environment variable, `
 - Sign in with an `ADMIN` or `STAFF` account from the `User` table. To reset a password: `DATABASE_URL=... node scripts/set-admin-password.mjs <email>`.
 - Admin covers products and their options, categories, order status, saved carts and messages.
 - Product photos upload to the private `assets` bucket and are served from `/media/`. The server reads `STOREFRONT_V2_AWS_ENDPOINT_URL_S3`, `..._ACCESS_KEY_ID`, `..._SECRET_ACCESS_KEY` and `..._REGION` (or the unprefixed names).
+- Shoppers can sign up and sign in (`/sign-in`, `/account`). Forgot password (store and `/admin/forgot-password`) emails a one-time, 30-minute link through Resend; set `RESEND_API_KEY` and `EMAIL_FROM` (a sender on a domain verified in Resend). Sign-up does not verify the email address yet.
 - Not built yet: placing orders and payments, reminder emails, coupons, banner and page editing.
 - `db/test-schema.sql` is for local testing only. Do not run it on the real database.
