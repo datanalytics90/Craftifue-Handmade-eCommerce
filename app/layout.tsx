@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import '@fontsource/instrument-serif';
 import '@fontsource-variable/montserrat';
 import '@fontsource/lato/400.css';
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a className="skip" href="#main">Skip to content</a>
         {children}
         <Footer />
+        <Analytics />
       </body>
     </html>
   );
