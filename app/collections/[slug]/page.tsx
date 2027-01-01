@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { collectionProducts, collections } from '@/lib/collections';
+import { getCatalog } from '@/lib/store';
 import ListingPage from '../../components/ListingPage';
 
 export const dynamicParams = false;
@@ -9,5 +10,5 @@ export default async function Collection({ params }: { params: Promise<{ slug: s
   const { slug } = await params;
   const c = collections.find((x) => x.slug === slug);
   if (!c) notFound();
-  return <ListingPage title={c.title} text={c.text} items={collectionProducts(slug)} crumbs={[['Collections', '/collections'], [c.title]]} />;
+  return <ListingPage title={c.title} text={c.text} items={collectionProducts(await getCatalog(), slug)} crumbs={[['Collections', '/collections'], [c.title]]} />;
 }

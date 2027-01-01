@@ -1,6 +1,6 @@
 'use client';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { demoProducts } from '@/lib/catalog';
+import { useCatalog } from './Catalog';
 import type { Product } from '@/lib/filter';
 import { applyListing, categories, parseListing, slugify, sorts } from '@/lib/listing';
 import ProductCard from './ProductCard';
@@ -8,7 +8,9 @@ import ProductCard from './ProductCard';
 const prices = [200, 500, 1000];
 
 /** Filters live in the URL, so a listing can be shared and Back works. */
-export default function Listing({ items = demoProducts, search = false }: { items?: Product[]; search?: boolean }) {
+export default function Listing({ items: given, search = false }: { items?: Product[]; search?: boolean }) {
+  const all = useCatalog();
+  const items = given ?? all;
   const path = usePathname();
   const params = useSearchParams();
   const state = parseListing(params);

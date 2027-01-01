@@ -1,11 +1,12 @@
 'use client';
 import { useState } from 'react';
-import { demoProducts } from '@/lib/catalog';
+import { useCatalog } from './Catalog';
 import { chips, filterProducts, type Chip } from '@/lib/filter';
 import ProductCard from './ProductCard';
 
 export default function Products() {
   const [chip, setChip] = useState<Chip>('all');
+  const demoProducts = useCatalog();
   const shown = filterProducts(demoProducts, chip).slice(0, 4);
   return (
     <section className="section products" aria-labelledby="products-title">

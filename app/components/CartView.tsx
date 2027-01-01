@@ -1,13 +1,15 @@
 'use client';
 import Link from 'next/link';
 import { cartTotals, MAX_QTY, setQty } from '@/lib/cart';
-import { demoProducts } from '@/lib/catalog';
+import { useCatalog } from './Catalog';
 import { formatINR } from '@/lib/money';
 import { productPhoto } from '@/lib/photos';
+import SaveCart from './SaveCart';
 import { useCart } from './useCart';
 
 export default function CartView() {
   const { cart, ready, update } = useCart();
+  const demoProducts = useCatalog();
   const { lines, subtotal, count } = cartTotals(cart, demoProducts);
   if (!ready) return <div className="section tight"><p>Loading your cart…</p></div>;
   if (!lines.length) return <div className="section tight empty"><p>Your cart is empty.</p><Link className="pill pill-ink" href="/shop">Browse the shop</Link></div>;
@@ -36,6 +38,7 @@ export default function CartView() {
         <dl><div><dt>Items</dt><dd>{count}</dd></div><div><dt>Subtotal</dt><dd>{formatINR(subtotal)}</dd></div></dl>
         <p>Shipping and tax are added once the rules are confirmed.</p>
         <Link className="pill pill-ink" href="/checkout">Go to checkout</Link>
+        <SaveCart lines={cart} />
       </aside>
     </div>
   );
