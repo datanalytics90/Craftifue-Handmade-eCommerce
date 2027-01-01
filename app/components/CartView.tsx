@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { cartTotals, MAX_QTY, setQty } from '@/lib/cart';
+import { cartTotals, lineKey, MAX_QTY, setQty } from '@/lib/cart';
 import { useCatalog } from './Catalog';
 import { formatINR } from '@/lib/money';
 import { productPhoto } from '@/lib/photos';
@@ -16,18 +16,19 @@ export default function CartView() {
   return (
     <div className="split section tight">
       <ul className="lines">
-        {lines.map(({ product: p, qty, total }) => (
-          <li key={p.slug}>
+        {lines.map(({ product: p, variant, line, price, qty, total }) => (
+          <li key={lineKey(line)}>
             <img src={productPhoto(p)} alt="" />
             <div>
               <Link href={`/product/${p.slug}`}>{p.name}</Link>
-              <p>{formatINR(p.price)} each</p>
+              <p>{(p.variants?.length ?? 0) > 1 && `${variant?.name} · `}{formatINR(price)} each</p>
+              {line.note && <p>Personalisation: {line.note}</p>}
               <div className="qty" role="group" aria-label={`Quantity of ${p.name}`}>
-                <button onClick={() => update((c) => setQty(c, p.slug, qty - 1))} disabled={qty === 1} aria-label="Decrease">−</button>
+                <button onClick={() => update((c) => setQty(c, p.slug, qty - 1, line.v))} disabled={qty === 1} aria-label="Decrease">−</button>
                 <output>{qty}</output>
-                <button onClick={() => update((c) => setQty(c, p.slug, qty + 1))} disabled={qty === MAX_QTY} aria-label="Increase">+</button>
+                <button onClick={() => update((c) => setQty(c, p.slug, qty + 1, line.v))} disabled={qty === MAX_QTY} aria-label="Increase">+</button>
               </div>
-              <button className="link" onClick={() => update((c) => setQty(c, p.slug, 0))}>Remove</button>
+              <button className="link" onClick={() => update((c) => setQty(c, p.slug, 0, line.v))}>Remove</button>
             </div>
             <b>{formatINR(total)}</b>
           </li>
@@ -36,7 +37,7 @@ export default function CartView() {
       <aside className="summary">
         <h2>Summary</h2>
         <dl><div><dt>Items</dt><dd>{count}</dd></div><div><dt>Subtotal</dt><dd>{formatINR(subtotal)}</dd></div></dl>
-        <p>Shipping and tax are added once the rules are confirmed.</p>
+        <p>Shipping, discounts and tax are shown at checkout.</p>
         <Link className="pill pill-ink" href="/checkout">Go to checkout</Link>
         <SaveCart lines={cart} />
       </aside>

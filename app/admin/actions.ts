@@ -2,7 +2,11 @@
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { randomUUID } from 'node:crypto';
 import { addCategory, ORDER_STATUSES, parseProduct, saveProduct } from '@/lib/admin';
+import { changeStatus } from '@/lib/orders';
+import { parseResource, resources } from '@/lib/resources';
+import { SETTING_FIELDS } from '@/lib/settings';
 import { requireAdmin, signIn, signOut } from '@/lib/auth';
 import { hasDb, query } from '@/lib/db';
 import { allow, clientIp } from '@/lib/limit';
@@ -40,13 +44,20 @@ export async function toggleCategory(form: FormData) {
 }
 export async function setOrderStatus(form: FormData) {
   await requireAdmin();
-  const id = text(form, 'id'), status = text(form, 'status');
-  if (!ORDER_STATUSES.includes(status)) return;
-  const done = await query(`update "Order" set status = $2::text::"OrderStatus",
-    "deliveredAt" = case when $2::text = 'DELIVERED' then (now() at time zone 'utc') else "deliveredAt" end
-    where id = $1 and status::text <> $2::text returning id`, [id, status]);
-  if (done.length) await query(`insert into "OrderEvent" (id, "orderId", status, note) values (gen_random_uuid()::text, $1, $2::text::"OrderStatus", 'Changed in admin')`, [id, status]);
-  revalidatePath('/admin/orders');
+  const status = text(form, 'status');
+  if (ORDER_STATUSES.includes(status)) await changeStatus(text(form, 'id'), status);
+  revalidatePath('/admin/orders', 'layout');
+}
+export async function setTracking(form: FormData) {
+  await requireAdmin();
+  await query('update "Order" set courier = $2, "trackingNumber" = $3, "trackingUrl" = $4, notes = $5 where id = $1',
+    [text(form, 'id'), text(form, 'courier').trim(), text(form, 'trackingNumber').trim(), text(form, 'trackingUrl').trim(), text(form, 'notes').trim()]);
+  revalidatePath('/admin/orders', 'layout');
+}
+export async function markPaidByHand(form: FormData) {
+  await requireAdmin();
+  await query(`update "Order" set "paymentStatus" = 'PAID' where id = $1 and "paymentMethod" = 'COD' and status <> 'CANCELLED'`, [text(form, 'id')]);
+  revalidatePath('/admin/orders', 'layout');
 }
 export async function markCart(form: FormData) {
   await requireAdmin();
@@ -57,4 +68,65 @@ export async function markMessage(form: FormData) {
   await requireAdmin();
   await query('update "ContactMessage" set handled = not handled where id = $1', [text(form, 'id')]);
   revalidatePath('/admin/messages');
+}
+
+export async function saveResource(name: string, id: string | null, _: string, form: FormData): Promise<string> {
+  await requireAdmin();
+  const r = resources[name];
+  if (!r) return 'Unknown list.';
+  const { values, error } = parseResource(r, form);
+  if (!values) return error!;
+  // Enum columns need the text cast to their type.
+  const cast = (field: string, n: number) => r.table === 'Coupon' && field === 'type' ? `$${n}::text::"CouponType"` : field === 'placement' ? `$${n}::text::"BannerPlacement"` : `$${n}`;
+  const stamp = r.stamp ? `, "${r.stamp}" = (now() at time zone 'utc')` : '';
+  try {
+    if (id) await query(`update "${r.table}" set ${r.fields.map((f, i) => `"${f.name}" = ${cast(f.name, i + 2)}`).join(', ')}${stamp} where id = $1`, [id, ...values]);
+    else await query(`insert into "${r.table}" (id, ${r.fields.map((f) => `"${f.name}"`).join(', ')}${r.stamp ? `, "${r.stamp}"` : ''})
+      values ($1, ${r.fields.map((f, i) => cast(f.name, i + 2)).join(', ')}${r.stamp ? `, (now() at time zone 'utc')` : ''})`, [randomUUID(), ...values]);
+  } catch (e) {
+    if ((e as { code?: string }).code === '23505') return 'That code or address name is already used.';
+    throw e;
+  }
+  refresh();
+  redirect(`/admin/manage/${name}`);
+}
+export async function deleteResource(form: FormData) {
+  await requireAdmin();
+  const r = resources[text(form, 'resource')];
+  if (r && form.has('confirm')) await query(`delete from "${r.table}" where id = $1`, [text(form, 'id')]);
+  refresh();
+  redirect(`/admin/manage/${text(form, 'resource')}`);
+}
+export async function saveSettings(_: string, form: FormData): Promise<string> {
+  await requireAdmin();
+  const values = SETTING_FIELDS.map(([key]) => [key, text(form, key).trim().slice(0, 500)] as const);
+  for (const [key, value] of values) {
+    if (['codFee', 'codMaxOrder', 'shippingFee', 'freeShippingAt'].includes(key) && !/^\d{1,6}$/.test(value)) return `${key} must be a whole number of rupees.`;
+    if (['ordersEnabled', 'codEnabled', 'taxInclusive'].includes(key) && value !== 'true' && value !== 'false') return `${key} must be true or false.`;
+  }
+  for (const [key, value] of values) await query('insert into "Setting" (key, value) values ($1, $2) on conflict (key) do update set value = $2', [key, value]);
+  refresh();
+  return 'Saved.';
+}
+export async function moderateReview(form: FormData) {
+  await requireAdmin();
+  const status = text(form, 'status');
+  if (status !== 'APPROVED' && status !== 'REJECTED') return;
+  await query('update "Review" set status = $2::text::"ReviewStatus" where id = $1', [text(form, 'id'), status]);
+  await query(`update "Product" p set "reviewCount" = s.n, rating = s.avg from (select "productId", count(*) filter (where status = 'APPROVED')::int n,
+    coalesce(avg(rating) filter (where status = 'APPROVED'), 0) avg from "Review" where "productId" = (select "productId" from "Review" where id = $1) group by 1) s where p.id = s."productId"`, [text(form, 'id')]);
+  refresh();
+}
+export async function setReturn(form: FormData) {
+  await requireAdmin();
+  const status = text(form, 'status');
+  if (!['REQUESTED', 'APPROVED', 'REJECTED', 'COMPLETED'].includes(status)) return;
+  await query('update "ReturnRequest" set status = $2::text::"ReturnStatus", "adminNote" = $3 where id = $1', [text(form, 'id'), status, text(form, 'note').trim()]);
+  revalidatePath('/admin/returns');
+}
+export async function toggleCustomer(form: FormData) {
+  await requireAdmin();
+  const [user] = await query<{ blocked: boolean }>(`update "User" set blocked = not blocked where id = $1 and role = 'CUSTOMER' returning blocked`, [text(form, 'id')]);
+  if (user?.blocked) await query('delete from "Session" where "userId" = $1', [text(form, 'id')]);
+  revalidatePath('/admin/customers');
 }

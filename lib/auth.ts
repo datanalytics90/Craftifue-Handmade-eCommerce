@@ -27,6 +27,12 @@ async function startSession(userId: string, cookie: string, hours: number, sameS
   (await cookies()).set(cookie, token, { httpOnly: true, sameSite, secure: process.env.NODE_ENV === 'production', path: '/', maxAge: hours * 3600 });
 }
 
+const MARKER = 'cf_in';
+async function customerSession(userId: string) {
+  await startSession(userId, CUSTOMER_COOKIE, CUSTOMER_HOURS, 'lax');
+  (await cookies()).set(MARKER, '1', { sameSite: 'lax', path: '/', maxAge: CUSTOMER_HOURS * 3600 });
+}
+
 async function endSession(cookie: string) {
   const jar = await cookies();
   const token = jar.get(cookie)?.value;
@@ -42,7 +48,7 @@ export async function signIn(email: string, password: string): Promise<boolean> 
 
 export async function signInCustomer(email: string, password: string): Promise<boolean> {
   const id = await check(email, password, ['CUSTOMER']);
-  if (id) await startSession(id, CUSTOMER_COOKIE, CUSTOMER_HOURS, 'lax');
+  if (id) await customerSession(id);
   return !!id;
 }
 
@@ -52,7 +58,7 @@ export async function signUp(name: string, email: string, password: string): Pro
   const [row] = await query<{ id: string }>(`insert into "User" (id, email, name, "passwordHash")
     select gen_random_uuid()::text, $1, $2, $3 where not exists (select 1 from "User" where lower(email) = $1)
     on conflict do nothing returning id`, [address, name.trim(), await bcrypt.hash(password, 12)]);
-  if (row) await startSession(row.id, CUSTOMER_COOKIE, CUSTOMER_HOURS, 'lax');
+  if (row) await customerSession(row.id);
   return !!row;
 }
 
@@ -64,7 +70,10 @@ export async function currentCustomer(): Promise<{ id: string; name: string; ema
   return user ?? null;
 }
 
-export const signOutCustomer = () => endSession(CUSTOMER_COOKIE);
+export async function signOutCustomer() {
+  await endSession(CUSTOMER_COOKIE);
+  (await cookies()).delete(MARKER);
+}
 
 export async function currentAdmin(): Promise<Admin | null> {
   const token = (await cookies()).get(COOKIE)?.value;

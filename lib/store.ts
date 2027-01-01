@@ -11,6 +11,8 @@ export async function getCatalog(): Promise<Product[]> {
   const rows = await query<Row>(`
     select p.name, p.slug, c.name as category, coalesce(parent.name, c.name) as "group",
       p.price, p.mrp, p.bestseller, p."isNew", p.stock, p.summary, p.description,
+      (select json_agg(json_build_object('id', v.id, 'name', v.name, 'price', v.price, 'stock', v.stock) order by v.price, v."sortOrder") from "Variant" v where v."productId" = p.id and v.active) as variants,
+      case when p."customRequired" then json_build_object('label', coalesce(nullif(p."customLabel", ''), 'Personalisation text'), 'max', p."customMaxLength") end as custom,
       (select i.url from "ProductImage" i where i."productId" = p.id order by i."sortOrder" limit 1) as url
     from "Product" p
     join "Category" c on c.id = p."categoryId"

@@ -5,6 +5,8 @@ import type { Product } from '@/lib/filter';
 import { getCatalog } from '@/lib/store';
 import { collectionProducts } from '@/lib/collections';
 import { infoPages } from '@/lib/pages';
+import { dbFaq, dbPage } from '@/lib/content-pages';
+import Prose from '../components/Prose';
 import ListingPage from '../components/ListingPage';
 import Shell from '../components/Shell';
 
@@ -31,6 +33,17 @@ export default async function Page({ params }: Props) {
   if (listing) return <ListingPage title={listing.title} items={listing.items(await getCatalog())} crumbs={[['Shop', '/shop'], [listing.title]]} />;
   const info = infoPages[page];
   if (!info) notFound();
+  const saved = await dbPage(page);
+  const faq = page === 'faq' ? await dbFaq() : [];
+  if (saved || faq.length) return (
+    <Shell crumbs={[[saved?.title ?? info.title]]}>
+      <div className="page-head"><h1>{saved?.title ?? info.title}</h1></div>
+      <div className="section tight prose">
+        {saved ? <Prose body={saved.body} /> : <div className="accordions">{faq.map((f) => <details key={f.q} name="faq"><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>}
+        <Link className="pill pill-ink" href="/shop">Browse the shop</Link>
+      </div>
+    </Shell>
+  );
   return (
     <Shell crumbs={[[info.title]]}>
       <div className="page-head"><h1>{info.title}</h1><p>{info.intro}</p></div>

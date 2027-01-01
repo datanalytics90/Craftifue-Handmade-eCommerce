@@ -21,16 +21,15 @@ export const infoPages: Record<string, InfoPage> = {
   faq: {
     title: 'Questions', intro: 'Common questions about handmade pieces and DIY kits.',
     faq: [
-      { q: 'Will my piece look exactly like the picture?', a: 'Handmade pieces vary slightly in colour, texture and finish. The pictures on this demo site are illustrations, not photos of actual stock.' },
-      { q: 'Can I order something in my own size or colours?', a: 'Use the custom order form to describe your idea. The form is not connected yet, so nothing is sent.' },
-      { q: 'Can I pay online?', a: 'Not yet. Payments are not switched on, and no order is placed from this site.' },
+      { q: 'Will my piece look exactly like the picture?', a: 'Handmade pieces vary slightly in colour, texture and finish. The pictures on this site are illustrations, not photos of the actual item.' },
+      { q: 'Can I order something in my own size or colours?', a: 'Use the custom order form to describe your idea. We reply by email before making anything.' },
+      { q: 'Can I pay online?', a: 'The payment choices available for your order are shown at checkout.' },
     ],
     pending: ['Delivery times, returns and care answers'],
   },
   'shipping-and-delivery': { title: 'Shipping and delivery', intro: 'Our shipping rules are being finalised.', pending: ['Regions served', 'Delivery estimates and costs', 'Dispatch times', 'How to track a parcel', 'Restrictions'] },
   'returns-and-refunds': { title: 'Returns and refunds', intro: 'Our returns policy is being finalised.', pending: ['Eligibility and timelines', 'How to return an item', 'Rules for custom and made-to-order pieces'] },
-  'privacy-policy': { title: 'Privacy policy', intro: 'The approved privacy notice is not published yet. The forms on this site do not send or store what you type. Your cart is kept in your own browser. Anonymous visit statistics are collected with Vercel Web Analytics.', pending: ['The approved privacy notice'] },
-  'terms-and-conditions': { title: 'Terms and conditions', intro: 'Terms are being prepared. No purchases can be made on this site yet.', pending: ['Purchase, payment and liability terms'] },
+  'privacy-policy': { title: 'Privacy policy', intro: 'The approved privacy notice is not published yet. What you type into our forms, account and checkout is stored to handle your request or order. Your cart is kept in your own browser. Anonymous visit statistics are collected with Vercel Web Analytics.', pending: ['The approved privacy notice'] },
+  'terms-and-conditions': { title: 'Terms and conditions', intro: 'Terms are being prepared.', pending: ['Purchase, payment and liability terms'] },
   'cookie-policy': { title: 'Cookie policy', intro: 'This site keeps your cart in your browser storage. Vercel Web Analytics measures visits without cookies.', pending: ['The approved cookie policy'] },
-  'track-an-order': { title: 'Track an order', intro: 'Order tracking starts when online orders open.' },
 };

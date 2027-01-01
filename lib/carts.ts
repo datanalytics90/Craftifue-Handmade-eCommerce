@@ -12,11 +12,10 @@ export async function saveCart(input: { email?: unknown; consent?: unknown; line
   if (email.length > 254 || !EMAIL.test(email)) return { ok: false, error: 'Enter a valid email address.' };
   const { lines, subtotal } = cartTotals(parseCart(JSON.stringify(input.lines ?? [])), catalogue);
   if (!lines.length) return { ok: false, error: 'Your cart is empty.' };
-  const items = JSON.stringify(lines.map((l) => ({ slug: l.product.slug, name: l.product.name, qty: l.qty, price: l.product.price })));
+  const items = JSON.stringify(lines.map((l) => ({ slug: l.product.slug, name: l.product.name, qty: l.qty, price: l.price })));
   const now = `(now() at time zone 'utc')`;
-  const updated = await query(`update "AbandonedCart" set items = $2::jsonb, value = $3, consent = true, "updatedAt" = ${now}
-    where email = $1 and not recovered returning id`, [email, items, subtotal]);
-  if (!updated.length) await query(`insert into "AbandonedCart" (id, email, items, value, consent, "updatedAt")
-    values ($4, $1, $2::jsonb, $3, true, ${now})`, [email, items, subtotal, randomUUID()]);
+  // The email column is unique, so a returning shopper reopens the same row.
+  await query(`insert into "AbandonedCart" (id, email, items, value, consent, "updatedAt") values ($4, $1, $2::jsonb, $3, true, ${now})
+    on conflict (email) do update set items = $2::jsonb, value = $3, consent = true, recovered = false, "updatedAt" = ${now}`, [email, items, subtotal, randomUUID()]);
   return { ok: true };
 }

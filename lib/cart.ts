@@ -1,25 +1,29 @@
 import type { Product } from './filter';
 
-export type Line = { slug: string; qty: number };
+export type Line = { slug: string; qty: number; v?: string; note?: string };
 export const MAX_QTY = 10;
 
-export function setQty(cart: Line[], slug: string, qty: number): Line[] {
+export const lineKey = (l: { slug: string; v?: string }) => `${l.slug}|${l.v ?? ''}`;
+
+export function setQty(cart: Line[], slug: string, qty: number, v?: string, note?: string): Line[] {
+  const key = lineKey({ slug, v });
   const n = Math.min(Math.floor(qty), MAX_QTY);
-  if (n < 1) return cart.filter((l) => l.slug !== slug);
-  return cart.some((l) => l.slug === slug)
-    ? cart.map((l) => (l.slug === slug ? { slug, qty: n } : l))
-    : [...cart, { slug, qty: n }];
+  if (n < 1) return cart.filter((l) => lineKey(l) !== key);
+  const old = cart.find((l) => lineKey(l) === key);
+  const line: Line = { slug, qty: n, ...(v && { v }), ...((note ?? old?.note) && { note: note ?? old?.note }) };
+  return old ? cart.map((l) => (l === old ? line : l)) : [...cart, line];
 }
 
-export const addLine = (cart: Line[], slug: string, qty: number) =>
-  setQty(cart, slug, (cart.find((l) => l.slug === slug)?.qty ?? 0) + qty);
+export const addLine = (cart: Line[], slug: string, qty: number, v?: string, note?: string) =>
+  setQty(cart, slug, (cart.find((l) => lineKey(l) === lineKey({ slug, v }))?.qty ?? 0) + qty, v, note);
 
 export function parseCart(raw: string | null): Line[] {
   try {
     const data: unknown = JSON.parse(raw ?? '[]');
     if (!Array.isArray(data)) return [];
+    const text = (x: unknown) => (typeof x === 'string' && x ? x.slice(0, 200) : undefined);
     return data.reduce<Line[]>(
-      (cart, l) => (typeof l?.slug === 'string' && Number.isInteger(l.qty) && l.qty > 0 ? addLine(cart, l.slug, l.qty) : cart), []);
+      (cart, l) => (typeof l?.slug === 'string' && Number.isInteger(l.qty) && l.qty > 0 ? addLine(cart, l.slug, l.qty, text(l.v), text(l.note)) : cart), []);
   } catch {
     return [];
   }
@@ -29,7 +33,10 @@ export function parseCart(raw: string | null): Line[] {
 export function cartTotals(cart: Line[], catalogue: Product[]) {
   const lines = cart.flatMap((l) => {
     const product = catalogue.find((p) => p.slug === l.slug);
-    return product ? [{ product, qty: l.qty, total: product.price * l.qty }] : [];
+    if (!product) return [];
+    const variant = product.variants?.find((x) => x.id === l.v) ?? product.variants?.[0];
+    const price = variant?.price ?? product.price;
+    return [{ product, variant, line: l, price, qty: l.qty, total: price * l.qty }];
   });
   return {
     lines,

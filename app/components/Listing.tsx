@@ -62,7 +62,7 @@ export default function Listing({ items: given, search = false }: { items?: Prod
       {shown.length === 0
         ? <p className="empty">Nothing matches. Check the spelling, try a shorter word or reset the filters.</p>
         : <ul className="grid" key={`${state.category}-${state.sort}-${state.max}`}>{shown.map((p) => <ProductCard key={p.slug} product={p} />)}</ul>}
-      <p className="demo-note">Demo catalogue. Images are illustrative and not photos of actual stock.</p>
+      <p className="demo-note">Pictures are illustrative, not photos of the actual item.</p>
     </div>
   );
 }

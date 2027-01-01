@@ -12,7 +12,7 @@ async function shrink(file: File): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/webp', 0.82));
 }
 
-export default function ImageField({ initial }: { initial: string }) {
+export default function ImageField({ initial, label = 'Product photo' }: { initial: string; label?: string }) {
   const [url, setUrl] = useState(initial);
   const [note, setNote] = useState('');
   async function pick(e: React.ChangeEvent<HTMLInputElement>) {
@@ -25,15 +25,15 @@ export default function ImageField({ initial }: { initial: string }) {
       const data = await res.json();
       if (!res.ok) return setNote(data.error);
       setUrl(data.url);
-      setNote('Uploaded. Save the product to use it.');
+      setNote('Uploaded. Save to use it.');
     } catch {
       setNote('Could not upload this file. Use a JPG, PNG or WebP image.');
     }
   }
   return (
     <fieldset>
-      <legend>Product photo</legend>
-      {url && <img className="preview" src={url} alt="Current product photo" />}
+      <legend>{label}</legend>
+      {url && <img className="preview" src={url} alt="Current photo" />}
       <label>Upload a photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} /></label>
       <p role="status">{note}</p>
       <label>Or image address (https://… or /photos/…)<input name="image" value={url} onChange={(e) => setUrl(e.target.value)} /></label>

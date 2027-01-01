@@ -7,6 +7,7 @@ import { productPhoto } from '@/lib/photos';
 import { getCatalog } from '@/lib/store';
 import BuyBox from '../../components/BuyBox';
 import ProductCard from '../../components/ProductCard';
+import Reviews from '../../components/Reviews';
 import Shell from '../../components/Shell';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -31,9 +32,7 @@ export default async function ProductPage({ params }: Props) {
   const details = [
     ...(about && about !== p.summary ? [['Description', about]] : []),
     ['Handmade variation', 'Colour, texture, size and finish can vary a little from piece to piece.'],
-    ['Materials, size and care', 'Details for this item are to be added.'],
-    ['Delivery and returns', 'Delivery costs, times and the returns policy are to be confirmed.'],
-    ['Reviews', 'No reviews yet.'],
+    ['Delivery and returns', 'Shipping is shown at checkout. See the shipping and returns policy page.'],
   ];
   return (
     <Shell crumbs={[['Shop', '/shop'], [p.category, `/category/${slugify(p.category)}`], [p.name]]}>
@@ -44,13 +43,13 @@ export default async function ProductPage({ params }: Props) {
           <h1>{p.name}</h1>
           <p className="price big"><strong>{formatINR(p.price)}</strong>{off && <span><s>{formatINR(p.mrp!)}</s> {off}% off</span>}</p>
           {p.summary && <p>{p.summary}</p>}
-          {p.stock === 0 ? <p className="notice">Out of stock.</p> : <BuyBox slug={p.slug} />}
+          {p.stock === 0 ? <p className="notice">Out of stock.</p> : <BuyBox product={p} />}
           <div className="accordions">
             {details.map(([title, text]) => <details key={title}><summary>{title}</summary><p>{text}</p></details>)}
           </div>
-          <p className="demo-note">Demo listing. The image is illustrative; price and stock are not confirmed.</p>
         </div>
       </div>
+      <Reviews slug={p.slug} />
       <section className="section">
         <h2>You may also like</h2>
         <ul className="grid">{related.map((r) => <ProductCard key={r.slug} product={r} />)}</ul>
