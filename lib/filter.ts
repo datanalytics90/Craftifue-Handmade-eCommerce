@@ -1,6 +1,6 @@
 export type Product = {
   name: string; slug: string; category: string; group: string;
-  price: number; mrp?: number; bestseller: boolean; isNew: boolean; image?: string; stock?: number; summary?: string;
+  price: number; mrp?: number; bestseller: boolean; isNew: boolean; image?: string; stock?: number; summary?: string; description?: string;
 };
 
 export const chips = [

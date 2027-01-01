@@ -26,7 +26,10 @@ export default async function ProductPage({ params }: Props) {
   const off = discountPercent(p.price, p.mrp);
   const related = demoProducts.filter((x) => x.slug !== slug && x.group === p.group)
     .concat(demoProducts.filter((x) => x.slug !== slug && x.group !== p.group && x.bestseller)).slice(0, 4);
+  // The seeded placeholder sentence is for the shop owner, not for shoppers.
+  const about = p.description?.split('This is sample catalogue text.')[0].trim();
   const details = [
+    ...(about && about !== p.summary ? [['Description', about]] : []),
     ['Handmade variation', 'Colour, texture, size and finish can vary a little from piece to piece.'],
     ['Materials, size and care', 'Details for this item are to be added.'],
     ['Delivery and returns', 'Delivery costs, times and the returns policy are to be confirmed.'],

@@ -10,7 +10,7 @@ export async function getCatalog(): Promise<Product[]> {
   if (!hasDb()) return demoProducts.map((p) => ({ ...p, image: productPhoto(p) }));
   const rows = await query<Row>(`
     select p.name, p.slug, c.name as category, coalesce(parent.name, c.name) as "group",
-      p.price, p.mrp, p.bestseller, p."isNew", p.stock, p.summary,
+      p.price, p.mrp, p.bestseller, p."isNew", p.stock, p.summary, p.description,
       (select i.url from "ProductImage" i where i."productId" = p.id order by i."sortOrder" limit 1) as url
     from "Product" p
     join "Category" c on c.id = p."categoryId"

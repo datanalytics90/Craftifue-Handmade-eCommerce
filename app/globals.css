@@ -135,7 +135,7 @@ h2 { font-size: clamp(38px, 5.2vw, 72px); }
 /* Inner pages */
 .header-tools { display: flex; align-items: center; gap: 18px; font: 500 13px var(--ui); }
 .badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--terracotta); color: var(--ink); font: 700 11px var(--ui); animation: pop .35s ease-out; }
-.pill { border: 0; cursor: pointer; }
+.pill { border: 0; cursor: pointer; } .pill:disabled { opacity: .5; cursor: default; }
 .link { background: none; border: 0; text-decoration: underline; text-underline-offset: 4px; font-size: 14px; cursor: pointer; }
 .crumbs { padding: 0 var(--gutter); font: 500 12px var(--ui); }
 .crumbs ol { display: flex; flex-wrap: wrap; list-style: none; gap: 8px; }
