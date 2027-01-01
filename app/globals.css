@@ -134,3 +134,4 @@ h2 { font-size: clamp(38px, 5.2vw, 72px); }
   .footer-top { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 700px) { .hero .cover, .feature .cover { object-position: 72% center; } }

@@ -8,7 +8,7 @@ Handmade products and DIY craft kits store. Next.js (App Router) and TypeScript.
     npm run dev
 
 `npm test` runs the unit tests, `npm run build` makes the production build.
-`python3 scripts/make-art.py` regenerates the placeholder artwork.
+Images in `public/photos` are AI-generated illustrations. Replace product images with photos of real stock before selling; paths are set in `lib/photos.ts`.
 
 ## Status
 Phase 1 (homepage) is ready for review. Catalogue, checkout, accounts and admin are not built.

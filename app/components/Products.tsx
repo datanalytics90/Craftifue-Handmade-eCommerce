@@ -40,7 +40,7 @@ export default function Products() {
           );
         })}
       </ul>
-      <p className="demo-note">Demo catalogue. Artwork stands in until your product photography is added.</p>
+      <p className="demo-note">Demo catalogue. Images are illustrative and not photos of actual stock.</p>
     </section>
   );
 }
