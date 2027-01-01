@@ -1,17 +1,24 @@
-export const emailReady = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+import nodemailer from 'nodemailer';
 
-/** Sends through Resend. Does nothing until it is set up; a failure never breaks the caller. */
-export async function sendMail(to: string, subject: string, text: string): Promise<void> {
+export const emailReady = () => !!(process.env.SMTP_USER && process.env.SMTP_PASS);
+
+/** Sends over SMTP (Zoho India by default). Does nothing until it is set up; a failure never breaks the caller. */
+export async function sendMail(to: string, subject: string, text: string, replyTo?: string): Promise<void> {
   if (!emailReady()) return;
+  const port = Number(process.env.SMTP_PORT) || 465;
   try {
-    const res = await fetch(process.env.EMAIL_API_URL || 'https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [to], subject, text }),
-    });
-    if (!res.ok) console.error('Email failed', res.status);
+    await nodemailer.createTransport({
+      host: process.env.SMTP_HOST || 'smtp.zoho.in',
+      port,
+      secure: port === 465,
+      // On other ports the password is only sent after STARTTLS.
+      requireTLS: port !== 465,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      connectionTimeout: 10_000,
+      socketTimeout: 20_000,
+    }).sendMail({ from: process.env.EMAIL_FROM || process.env.SMTP_USER, to, replyTo, subject, text });
   } catch (e) {
-    console.error('Email failed', e);
+    console.error('Email failed', (e as { code?: string }).code, (e as Error).message);
   }
 }
 

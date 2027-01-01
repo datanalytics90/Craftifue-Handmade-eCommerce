@@ -29,7 +29,7 @@ export const infoPages: Record<string, InfoPage> = {
   },
   'shipping-and-delivery': { title: 'Shipping and delivery', intro: 'Our shipping rules are being finalised.', pending: ['Regions served', 'Delivery estimates and costs', 'Dispatch times', 'How to track a parcel', 'Restrictions'] },
   'returns-and-refunds': { title: 'Returns and refunds', intro: 'Our returns policy is being finalised.', pending: ['Eligibility and timelines', 'How to return an item', 'Rules for custom and made-to-order pieces'] },
-  'privacy-policy': { title: 'Privacy policy', intro: 'The approved privacy notice is not published yet. What you type into our forms, account and checkout is stored to handle your request or order. Your cart is kept in your own browser. Anonymous visit statistics are collected with Vercel Web Analytics.', pending: ['The approved privacy notice'] },
+  'privacy-policy': { title: 'Privacy policy', intro: 'The approved privacy notice is not published yet. What you type into our forms, account and checkout is stored to handle your request or order. Your cart is kept in your own browser. Anonymous visit statistics are collected with Vercel Web Analytics, and Google Analytics when it is switched on.', pending: ['The approved privacy notice'] },
   'terms-and-conditions': { title: 'Terms and conditions', intro: 'Terms are being prepared.', pending: ['Purchase, payment and liability terms'] },
-  'cookie-policy': { title: 'Cookie policy', intro: 'This site keeps your cart in your browser storage. Vercel Web Analytics measures visits without cookies.', pending: ['The approved cookie policy'] },
+  'cookie-policy': { title: 'Cookie policy', intro: 'This site keeps your cart in your browser storage. Vercel Web Analytics measures visits without cookies. When Google Analytics is switched on, it sets cookies to count visits.', pending: ['The approved cookie policy'] },
 };

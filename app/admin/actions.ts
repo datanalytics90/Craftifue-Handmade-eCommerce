@@ -1,4 +1,5 @@
 'use server';
+import { isGaId } from '@/lib/analytics';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -103,6 +104,7 @@ export async function saveSettings(_: string, form: FormData): Promise<string> {
   for (const [key, value] of values) {
     if (['codFee', 'codMaxOrder', 'shippingFee', 'freeShippingAt'].includes(key) && !/^\d{1,6}$/.test(value)) return `${key} must be a whole number of rupees.`;
     if (['ordersEnabled', 'codEnabled', 'taxInclusive'].includes(key) && value !== 'true' && value !== 'false') return `${key} must be true or false.`;
+    if (key === 'gaId' && value && !isGaId(value)) return 'The Google Analytics ID looks like G-XXXXXXXXXX, in capitals.';
   }
   for (const [key, value] of values) await query('insert into "Setting" (key, value) values ($1, $2) on conflict (key) do update set value = $2', [key, value]);
   refresh();

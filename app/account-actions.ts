@@ -5,6 +5,7 @@ import { after } from 'next/server';
 import { signInCustomer, signOutCustomer, signUp } from '@/lib/auth';
 import { hasDb } from '@/lib/db';
 import { allow, clientIp } from '@/lib/limit';
+import { notifyAdmin } from '@/lib/notify';
 import { emailReady, MIN_PASSWORD, resetPassword, sendReset } from '@/lib/reset';
 
 export type Result = { error?: string; done?: string; next?: string };
@@ -32,6 +33,7 @@ export async function customerSignUp(_: Result, form: FormData): Promise<Result>
   if (passwordError(password)) return { error: passwordError(password) };
   if (!(await allow(`signup:${await ip()}`, 5, 900))) return { error: WAIT };
   if (!(await signUp(name, email, password))) return { error: 'Could not create an account with that email. Try signing in or resetting your password.' };
+  after(() => notifyAdmin('New customer account', [['Name', name], ['Email', email.trim()]], email.trim()));
   redirect('/account');
 }
 

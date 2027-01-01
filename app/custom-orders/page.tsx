@@ -1,9 +1,9 @@
-import type { Metadata } from 'next';
+import { page } from '@/lib/seo';
 import { photos } from '@/lib/photos';
 import { CustomForm } from '../components/Forms';
 import Shell from '../components/Shell';
 
-export const metadata: Metadata = { title: 'Custom orders | Craftifue' };
+export const metadata = page('Custom orders', 'Order a handmade name plate, sign or gift set in your size and colours.', '/custom-orders');
 const steps = [
   ['Share your idea', 'Tell us the item, size, colours and date, with a reference picture if you have one.'],
   ['Agree the details', 'We reply with what is possible, the price and the timing.'],

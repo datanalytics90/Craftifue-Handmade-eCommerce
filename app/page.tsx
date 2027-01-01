@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Fragment } from 'react';
 import { benefits, custom, feature, hero, intro } from '@/lib/content';
@@ -8,6 +9,8 @@ import Header from './components/Header';
 import Marquee from './components/Marquee';
 import Icon from './components/Icon';
 import Products from './components/Products';
+
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 export default async function Home() {
   const banners = await liveBanners();

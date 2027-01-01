@@ -5,6 +5,9 @@ import { slugify } from '@/lib/listing';
 import { discountPercent, formatINR } from '@/lib/money';
 import { productPhoto } from '@/lib/photos';
 import { getCatalog } from '@/lib/store';
+import { siteUrl } from '@/lib/mail';
+import { clip, page } from '@/lib/seo';
+import JsonLd from '../../components/JsonLd';
 import BuyBox from '../../components/BuyBox';
 import ProductCard from '../../components/ProductCard';
 import Reviews from '../../components/Reviews';
@@ -13,10 +16,15 @@ import Shell from '../../components/Shell';
 type Props = { params: Promise<{ slug: string }> };
 export const generateStaticParams = async () => (await getCatalog()).map((p) => ({ slug: p.slug }));
 
+// The seeded placeholder sentence is for the shop owner, not for shoppers.
+const aboutText = (text?: string | null) => text?.split('This is sample catalogue text.')[0].trim();
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = (await getCatalog()).find((x) => x.slug === slug);
-  return { title: p ? `${p.name} | Craftifue` : 'Craftifue' };
+  if (!p) return {};
+  const meta = page(p.name, clip(p.summary || aboutText(p.description) || `${p.name}, ${p.category} from Craftifue.`), `/product/${slug}`);
+  return { ...meta, openGraph: { siteName: 'Craftifue', locale: 'en_IN', type: 'website', images: [productPhoto(p)] } };
 }
 
 export default async function ProductPage({ params }: Props) {
@@ -27,8 +35,7 @@ export default async function ProductPage({ params }: Props) {
   const off = discountPercent(p.price, p.mrp);
   const related = demoProducts.filter((x) => x.slug !== slug && x.group === p.group)
     .concat(demoProducts.filter((x) => x.slug !== slug && x.group !== p.group && x.bestseller)).slice(0, 4);
-  // The seeded placeholder sentence is for the shop owner, not for shoppers.
-  const about = p.description?.split('This is sample catalogue text.')[0].trim();
+  const about = aboutText(p.description);
   const details = [
     ...(about && about !== p.summary ? [['Description', about]] : []),
     ['Handmade variation', 'Colour, texture, size and finish can vary a little from piece to piece.'],
@@ -36,8 +43,14 @@ export default async function ProductPage({ params }: Props) {
   ];
   return (
     <Shell crumbs={[['Shop', '/shop'], [p.category, `/category/${slugify(p.category)}`], [p.name]]}>
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'Product', name: p.name, category: p.category,
+        description: p.summary || about || undefined, image: new URL(productPhoto(p), siteUrl()).href,
+        offers: { '@type': 'Offer', priceCurrency: 'INR', price: (p.price / 100).toFixed(2), url: `${siteUrl()}/product/${p.slug}`,
+          availability: `https://schema.org/${p.stock === 0 ? 'OutOfStock' : 'InStock'}` },
+      }} />
       <div className="product section tight">
-        <div className="product-image"><img src={productPhoto(p)} alt={`Illustration of ${p.name}`} /></div>
+        <div className="product-image"><img src={productPhoto(p)} alt={p.name} /></div>
         <div className="product-info">
           <Link className="tag" href={`/category/${slugify(p.category)}`}>{p.category}</Link>
           <h1>{p.name}</h1>

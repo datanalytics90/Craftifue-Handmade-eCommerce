@@ -1,9 +1,9 @@
-import type { Metadata } from 'next';
+import { page } from '@/lib/seo';
 import Link from 'next/link';
 import { collections } from '@/lib/collections';
 import Shell from '../components/Shell';
 
-export const metadata: Metadata = { title: 'Collections | Craftifue' };
+export const metadata = page('Collections', 'Browse Craftifue collections: festive pieces, wall décor, DIY kits, bases and blanks.', '/collections');
 export default function Collections() {
   return (
     <Shell crumbs={[['Collections']]}>

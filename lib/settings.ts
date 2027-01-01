@@ -6,6 +6,7 @@ export const SETTING_FIELDS = [
   ['shippingFee', 'Shipping fee (₹)'], ['freeShippingAt', 'Free shipping from (₹, 0 = never)'], ['taxInclusive', 'Prices include GST (true or false)'],
   ['announcement', 'Announcement bar (empty to hide)'], ['supportEmail', 'Support email'], ['supportPhone', 'Support phone'], ['whatsapp', 'WhatsApp number'], ['instagram', 'Instagram address'],
   ['businessName', 'Business name'], ['businessAddress', 'Business address'], ['businessState', 'Business state'], ['gstin', 'GSTIN'],
+  ['gaId', 'Google Analytics 4 measurement ID (G-XXXXXXXXXX, empty to turn off)'],
 ] as const;
 
 export type Settings = Record<(typeof SETTING_FIELDS)[number][0], string>;
