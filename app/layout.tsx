@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import '@fontsource/instrument-serif';
+import '@fontsource-variable/fraunces/opsz.css';
 import '@fontsource-variable/montserrat';
 import '@fontsource/lato/400.css';
 import '@fontsource/lato/700.css';

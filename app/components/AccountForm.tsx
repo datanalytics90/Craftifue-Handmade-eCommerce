@@ -25,7 +25,7 @@ export default function AccountForm({ action, fields, submit }: {
       ))}
       {fields.includes('confirm') && <TokenField />}
       <p role="alert" className="error">{state.error}</p>
-      <p role="status">{state.done} {state.next && <Link href={state.next}>Sign in</Link>}</p>
+      <p role="status">{state.done}{state.next && <> <Link href={state.next}>Sign in</Link></>}</p>
       {!state.next && <button className="pill pill-ink" disabled={busy}>{submit}</button>}
     </form>
   );
