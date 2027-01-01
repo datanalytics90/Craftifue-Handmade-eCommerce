@@ -1,0 +1,39 @@
+import type { Product } from './filter';
+
+export const sorts = [
+  { id: 'featured', label: 'Featured' },
+  { id: 'newest', label: 'Newest' },
+  { id: 'price-asc', label: 'Price: low to high' },
+  { id: 'price-desc', label: 'Price: high to low' },
+] as const;
+export type Sort = (typeof sorts)[number]['id'];
+export type Listing = { q: string; category: string; max: number | null; sort: Sort };
+
+export const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const categories = (list: Product[]) => [...new Set(list.map((p) => p.category))].sort();
+
+export function parseListing(params: { get(name: string): string | null }): Listing {
+  const max = Number(params.get('max'));
+  const sort = params.get('sort');
+  return {
+    q: params.get('q') ?? '',
+    category: params.get('category') ?? '',
+    max: Number.isFinite(max) && max > 0 ? max : null,
+    sort: sorts.some((s) => s.id === sort) ? (sort as Sort) : 'featured',
+  };
+}
+
+export function applyListing(list: Product[], { q, category, max, sort }: Listing): Product[] {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const out = list.filter((p) => {
+    const text = `${p.name} ${p.category} ${p.group}`.toLowerCase();
+    return words.every((w) => text.includes(w))
+      && (!category || slugify(p.category) === category)
+      && (max === null || p.price <= max * 100);
+  });
+  if (sort === 'price-asc') out.sort((a, b) => a.price - b.price);
+  if (sort === 'price-desc') out.sort((a, b) => b.price - a.price);
+  if (sort === 'newest') out.sort((a, b) => Number(b.isNew) - Number(a.isNew));
+  if (sort === 'featured') out.sort((a, b) => Number(b.bestseller) - Number(a.bestseller));
+  return out;
+}
