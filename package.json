@@ -1,0 +1,32 @@
+{
+  "name": "craftifue",
+  "version": "1.0.0",
+  "description": "Craftifue Handmade eCommerce Store",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/datanalytics90/Craftifue-Handmade-eCommerce.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/datanalytics90/Craftifue-Handmade-eCommerce/issues"
+  },
+  "homepage": "https://github.com/datanalytics90/Craftifue-Handmade-eCommerce#readme",
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "^8.4.6"
+  }
+}
