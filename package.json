@@ -10,12 +10,16 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1200.0",
+    "@aws-sdk/s3-request-presigner": "^3.1200.0",
     "@fontsource-variable/montserrat": "^6.0.2",
     "@fontsource/dancing-script": "^6.0.2",
     "@fontsource/instrument-serif": "^6.0.1",
     "@fontsource/lato": "^6.0.3",
     "@vercel/analytics": "^2.0.1",
+    "aws4fetch": "^1.0.20",
     "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
     "next": "^16.5.3",
     "pg": "^8.23.1",
     "react": "^19.3.1",

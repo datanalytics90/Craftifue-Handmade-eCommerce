@@ -4,6 +4,7 @@ create type "OrderStatus" as enum ('PENDING_PAYMENT','CONFIRMED','PROCESSING','P
 create type "PaymentStatus" as enum ('PENDING','PAID','FAILED','PARTIALLY_REFUNDED','REFUNDED');
 create table "User" (id text primary key, email text unique not null, name text not null, "passwordHash" text not null, role "Role" not null default 'CUSTOMER', blocked boolean not null default false);
 create table "Session" (id text primary key, "userId" text not null references "User", "expiresAt" timestamp not null, "createdAt" timestamp not null default current_timestamp);
+create table "PasswordReset" (id text primary key, "userId" text not null references "User", "expiresAt" timestamp not null, "usedAt" timestamp);
 create table "RateLimit" (key text primary key, count int not null, "resetAt" timestamp not null);
 create table "AbandonedCart" (id text primary key, email text not null, items jsonb not null, value int not null, consent boolean not null default false, "remindedAt" timestamp, recovered boolean not null default false, "updatedAt" timestamp not null);
 create table "ContactMessage" (id text primary key, name text not null, email text not null, phone text not null default '', message text not null, handled boolean not null default false, "createdAt" timestamp not null default current_timestamp);

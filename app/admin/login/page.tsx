@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import LoginForm from './LoginForm';
 
 export default function Login() {
@@ -6,6 +7,7 @@ export default function Login() {
       <img src="/brand/logo.png" alt="Craftifue" width={200} />
       <h1>Admin sign in</h1>
       <LoginForm />
+      <Link href="/admin/forgot-password">Forgot password?</Link>
     </main>
   );
 }

@@ -33,5 +33,4 @@ export const infoPages: Record<string, InfoPage> = {
   'terms-and-conditions': { title: 'Terms and conditions', intro: 'Terms are being prepared. No purchases can be made on this site yet.', pending: ['Purchase, payment and liability terms'] },
   'cookie-policy': { title: 'Cookie policy', intro: 'This site keeps your cart in your browser storage. Vercel Web Analytics measures visits without cookies.', pending: ['The approved cookie policy'] },
   'track-an-order': { title: 'Track an order', intro: 'Order tracking starts when online orders open.' },
-  account: { title: 'Your account', intro: 'Sign-in, addresses and order history are not available yet. They arrive with online ordering.' },
 };

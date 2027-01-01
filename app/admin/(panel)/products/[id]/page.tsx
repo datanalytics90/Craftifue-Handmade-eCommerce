@@ -13,7 +13,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
     if (!row) notFound();
     const variants = await query<Values['variants'][number]>('select id, name, price, mrp, stock from "Variant" where "productId" = $1 order by "sortOrder", name', [id]);
     const [img] = await query<{ url: string }>('select url from "ProductImage" where "productId" = $1 order by "sortOrder" limit 1', [id]);
-    product = { ...row, image: img && /^(https:\/\/|\/photos\/)/.test(img.url) ? img.url : '', variants };
+    product = { ...row, image: img && /^(https:\/\/|\/photos\/|\/media\/)/.test(img.url) ? img.url : '', variants };
   }
   return (
     <>
