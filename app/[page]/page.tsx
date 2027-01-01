@@ -1,18 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { demoProducts } from '@/lib/catalog';
+import type { Product } from '@/lib/filter';
+import { getCatalog } from '@/lib/store';
 import { collectionProducts } from '@/lib/collections';
 import { infoPages } from '@/lib/pages';
 import ListingPage from '../components/ListingPage';
 import Shell from '../components/Shell';
 
-const listings: Record<string, { title: string; items: () => typeof demoProducts }> = {
-  'all-products': { title: 'All products', items: () => demoProducts },
-  bestsellers: { title: 'Bestsellers', items: () => demoProducts.filter((p) => p.bestseller) },
-  'new-arrivals': { title: 'New arrivals', items: () => demoProducts.filter((p) => p.isNew) },
-  'diy-kits': { title: 'DIY kits', items: () => collectionProducts('diy-kits') },
-  'bases-and-blanks': { title: 'Bases and blanks', items: () => collectionProducts('bases-and-blanks') },
+const listings: Record<string, { title: string; items: (all: Product[]) => Product[] }> = {
+  'all-products': { title: 'All products', items: (all) => all },
+  bestsellers: { title: 'Bestsellers', items: (all) => all.filter((p) => p.bestseller) },
+  'new-arrivals': { title: 'New arrivals', items: (all) => all.filter((p) => p.isNew) },
+  'diy-kits': { title: 'DIY kits', items: (all) => collectionProducts(all, 'diy-kits') },
+  'bases-and-blanks': { title: 'Bases and blanks', items: (all) => collectionProducts(all, 'bases-and-blanks') },
 };
 
 type Props = { params: Promise<{ page: string }> };
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const { page } = await params;
   const listing = listings[page];
-  if (listing) return <ListingPage title={listing.title} items={listing.items()} crumbs={[['Shop', '/shop'], [listing.title]]} />;
+  if (listing) return <ListingPage title={listing.title} items={listing.items(await getCatalog())} crumbs={[['Shop', '/shop'], [listing.title]]} />;
   const info = infoPages[page];
   if (!info) notFound();
   return (

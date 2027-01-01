@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { cartTotals } from '@/lib/cart';
-import { demoProducts } from '@/lib/catalog';
+import { useCatalog } from './Catalog';
 import { formatINR } from '@/lib/money';
 import { validateCheckout, validateContact, validateCustom } from '@/lib/validate';
 import Form, { type Field } from './Form';
@@ -12,10 +12,12 @@ const who: Field[] = [
   { name: 'email', label: 'Email', type: 'email', auto: 'email' },
   { name: 'phone', label: 'Mobile number', type: 'tel', auto: 'tel-national' },
 ];
-const notSent = <><h2>Not sent</h2><p>Your details are filled in correctly, but this form is not connected yet. Nothing was sent or saved.</p></>;
+const sent = <><h2>Received</h2><p>Your message has been saved for our team.</p></>;
+const post = (kind: string) => async (values: Record<string, string>) =>
+  (await fetch('/api/message', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind, values }) })).ok;
 
 export const CustomForm = () => (
-  <Form submit="Check my request" validate={validateCustom} done={notSent} consent="You may contact me about this request."
+  <Form submit="Send request" send={post('custom')} validate={validateCustom} done={sent} consent="You may contact me about this request."
     fields={[...who,
       { name: 'productType', label: 'What would you like made?' },
       { name: 'details', label: 'Describe your idea', area: true },
@@ -23,17 +25,17 @@ export const CustomForm = () => (
       { name: 'colour', label: 'Colours or material', optional: true },
       { name: 'budget', label: 'Budget in ₹', type: 'number', optional: true },
       { name: 'date', label: 'Needed by', type: 'date', optional: true },
-      { name: 'reference', label: 'Reference image, up to 5 MB', type: 'file', accept: 'image/*', optional: true, wide: true },
     ]} />
 );
 
 export const ContactForm = () => (
-  <Form submit="Check my message" validate={validateContact} done={notSent} consent="You may reply to me by email."
+  <Form submit="Send message" send={post('contact')} validate={validateContact} done={sent} consent="You may reply to me by email."
     fields={[who[0], who[1], { name: 'message', label: 'Message', area: true }]} />
 );
 
 export function Checkout() {
   const { cart, ready } = useCart();
+  const demoProducts = useCatalog();
   const { lines, subtotal } = cartTotals(cart, demoProducts);
   if (!ready) return <div className="section tight"><p>Loading your cart…</p></div>;
   if (!lines.length) return <div className="section tight empty"><p>Your cart is empty, so there is nothing to check out.</p><Link className="pill pill-ink" href="/shop">Browse the shop</Link></div>;

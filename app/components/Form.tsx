@@ -4,18 +4,20 @@ import type { Errors } from '@/lib/validate';
 
 export type Field = { name: string; label: string; type?: string; area?: boolean; auto?: string; optional?: boolean; accept?: string; wide?: boolean };
 
-/** Validates in the browser only. Nothing typed here is sent or stored until the backend exists. */
-export default function Form({ fields, consent, submit, validate, done }: {
+/** Validates in the browser. With `send` it posts to the server; without it nothing leaves the page. */
+export default function Form({ fields, consent, submit, validate, done, send }: {
   fields: Field[]; consent: string; submit: string;
   validate: (v: Record<string, string>) => Errors; done: React.ReactNode;
+  send?: (v: Record<string, string>) => Promise<boolean>;
 }) {
   const [errors, setErrors] = useState<Errors>({});
   const [sent, setSent] = useState(false);
+  const [failed, setFailed] = useState(false);
   const summary = useRef<HTMLDivElement>(null);
 
   if (sent) return <div className="notice" role="status">{done}</div>;
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const values: Record<string, string> = {};
@@ -27,7 +29,8 @@ export default function Form({ fields, consent, submit, validate, done }: {
     }
     setErrors(found);
     if (Object.keys(found).length) setTimeout(() => summary.current?.focus());
-    else setSent(true);
+    else if (!send || await send(values).catch(() => false)) setSent(true);
+    else setFailed(true);
   }
 
   return (
@@ -55,6 +58,7 @@ export default function Form({ fields, consent, submit, validate, done }: {
         <label htmlFor="f-consent">{consent}</label>
         {errors.consent && <em id="e-consent">{errors.consent}</em>}
       </div>
+      {failed && <p className="notice error" role="alert">Not sent. Please try again in a few minutes.</p>}
       <button className="pill pill-ink" type="submit">{submit}</button>
     </form>
   );

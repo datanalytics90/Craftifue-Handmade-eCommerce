@@ -23,9 +23,9 @@ export default function ProductCard({ product: p }: { product: Product }) {
             <strong>{formatINR(p.price)}</strong>
             {off && <span><s>{formatINR(p.mrp!)}</s> {off}% off</span>}
           </p>
-          <button className="pill pill-ink small" aria-label={`Add ${p.name} to cart`}
+          <button className="pill pill-ink small" disabled={p.stock === 0} aria-label={`Add ${p.name} to cart`}
             onClick={() => { update((c) => addLine(c, p.slug, 1)); setAdded(true); setTimeout(() => setAdded(false), 1500); }}>
-            <span aria-live="polite">{added ? 'Added' : 'Add'}</span>
+            <span aria-live="polite">{p.stock === 0 ? 'Sold out' : added ? 'Added' : 'Add'}</span>
           </button>
         </div>
       </div>

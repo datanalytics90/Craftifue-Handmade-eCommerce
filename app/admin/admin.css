@@ -1,0 +1,26 @@
+.admin { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+.admin aside { background: var(--ink); color: var(--cream); padding: 20px; display: flex; flex-direction: column; gap: 24px; font: 500 14px var(--ui); }
+.admin aside nav { display: flex; flex-direction: column; }
+.admin aside nav a { padding: 10px 0; }
+.admin aside nav a:hover { text-decoration: underline; }
+.admin aside form { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.admin aside button { background: none; color: inherit; border: 1px solid currentColor; border-radius: 99px; padding: 6px 14px; }
+.admin main { padding: 32px clamp(16px, 4vw, 48px); display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+.admin h1 { font-size: 44px; } .admin h2 { font-size: 30px; }
+.admin .scroll { width: 100%; overflow-x: auto; background: #fff; }
+.admin table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.admin th, .admin td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.admin td a { text-decoration: underline; } .admin .pre { white-space: pre-line; max-width: 46ch; }
+.admin .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.admin .bar input, .admin .bar select { width: auto; }
+.admin .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; width: 100%; }
+.admin .stats a { display: block; background: #fff; padding: 16px; } .admin .stats b { display: block; font: 400 38px var(--serif); }
+.admin .stack { display: flex; flex-direction: column; gap: 14px; width: min(340px, 100%); }
+.admin .stack.wide { width: min(720px, 100%); }
+.admin label { display: flex; flex-direction: column; gap: 6px; font: 600 12px var(--ui); }
+.admin label.check { flex-direction: row; align-items: center; } .admin .check input { width: 20px; height: 20px; min-height: 0; }
+.admin fieldset { border: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.admin .variant { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; }
+.admin .error:not(:empty) { color: #a3341c; }
+.admin .login { grid-column: 1 / -1; align-items: center; justify-content: center; }
+@media (max-width: 800px) { .admin { grid-template-columns: 1fr; align-content: start; } .admin aside nav { flex-direction: row; flex-wrap: wrap; gap: 0 16px; } .admin aside form { margin: 0; flex-direction: row; align-items: center; } .admin .variant { grid-template-columns: 1fr 1fr; } }

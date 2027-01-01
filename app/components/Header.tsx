@@ -2,13 +2,14 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { cartTotals } from '@/lib/cart';
-import { demoProducts } from '@/lib/catalog';
+import { useCatalog } from './Catalog';
 import { nav } from '@/lib/content';
+import SearchBox from './SearchBox';
 import { useCart } from './useCart';
 
 export default function Header({ tone }: { tone: 'light' | 'dark' }) {
   const [open, setOpen] = useState(false);
-  const { count } = cartTotals(useCart().cart, demoProducts);
+  const { count } = cartTotals(useCart().cart, useCatalog());
   useEffect(() => {
     if (!open) return;
     const close = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
@@ -18,7 +19,9 @@ export default function Header({ tone }: { tone: 'light' | 'dark' }) {
 
   return (
     <header className={`header header-${tone}`}>
-      <Link href="/" className="wordmark">Craftifue</Link>
+      <Link href="/" className="logo">
+        <img src={tone === 'light' ? '/brand/logo-on-dark.png' : '/brand/logo.png'} alt="Craftifue home" width={132} height={56} />
+      </Link>
       <button className="menu-button" aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen(!open)}>
         {open ? 'Close' : 'Menu'}
       </button>
@@ -28,8 +31,11 @@ export default function Header({ tone }: { tone: 'light' | 'dark' }) {
         ))}
       </nav>
       <div className="header-tools">
-        <Link href="/search">Search</Link>
-        <Link href="/cart">Cart {count > 0 && <span key={count} className="badge">{count}</span>}</Link>
+        <SearchBox />
+        <Link href="/cart" className="icon-button" aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 7H6" /><circle cx="9" cy="20" r="1.4" /><circle cx="17" cy="20" r="1.4" /></svg>
+          {count > 0 && <span key={count} className="badge">{count}</span>}
+        </Link>
         <Link href="/shop" className="pill pill-cream header-cta">Shop now</Link>
       </div>
     </header>

@@ -1,4 +1,3 @@
-import { demoProducts } from './catalog';
 import type { Product } from './filter';
 
 // Demo groupings of the catalogue. Managed in admin from phase 4.
@@ -8,5 +7,5 @@ export const collections = [
   { slug: 'diy-kits', title: 'DIY kits', image: '/photos/mandalakit.webp', text: 'Bases, colours and tools together, ready to start.', match: (p: Product) => p.group === 'DIY Kits' },
   { slug: 'bases-and-blanks', title: 'Bases and blanks', image: '/photos/coasters.webp', text: 'Plain surfaces waiting for your colours.', match: (p: Product) => p.group === 'DIY Bases' || p.group === 'Canvas' },
 ];
-export const collectionProducts = (slug: string) =>
-  demoProducts.filter(collections.find((c) => c.slug === slug)?.match ?? (() => false));
+export const collectionProducts = (all: Product[], slug: string) =>
+  all.filter(collections.find((c) => c.slug === slug)?.match ?? (() => false));

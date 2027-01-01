@@ -37,3 +37,11 @@ export function applyListing(list: Product[], { q, category, max, sort }: Listin
   if (sort === 'featured') out.sort((a, b) => Number(b.bestseller) - Number(a.bestseller));
   return out;
 }
+
+/** Autocomplete: names that start with the query rank first. */
+export function suggest(list: Product[], q: string, limit = 6): Product[] {
+  const text = q.trim().toLowerCase();
+  if (!text) return [];
+  const rank = (p: Product) => (p.name.toLowerCase().startsWith(text) ? 0 : p.name.toLowerCase().includes(text) ? 1 : 2);
+  return applyListing(list, { q: text, category: '', max: null, sort: 'featured' }).sort((a, b) => rank(a) - rank(b)).slice(0, limit);
+}

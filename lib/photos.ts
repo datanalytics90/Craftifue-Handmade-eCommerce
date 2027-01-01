@@ -28,6 +28,10 @@ const bySlug: Record<string, string> = {
   'mandala-wall-hanging': 'hanging',
 };
 
-export function productPhoto(p: Product): string {
-  return photo(bySlug[p.slug]);
+export const NO_PHOTO = '/brand/no-photo.svg';
+
+/** An admin-set https or /photos/ address wins, then the illustration for that product. */
+export function productPhoto(p: Pick<Product, 'slug' | 'image'>, url: string | null | undefined = p.image): string {
+  if (url && (url.startsWith('https://') || url.startsWith('/photos/') || url === NO_PHOTO)) return url;
+  return bySlug[p.slug] ? photo(bySlug[p.slug]) : NO_PHOTO;
 }
