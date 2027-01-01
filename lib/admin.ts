@@ -10,7 +10,7 @@ export function paise(text: unknown): number | null {
   return /^\d{1,7}(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : null;
 }
 export const whole = (text: unknown): number | null => (/^\d{1,6}$/.test(String(text ?? '').trim()) ? Number(text) : null);
-export const imageOk = (url: string) => url === '' || url.startsWith('https://') || url.startsWith('/photos/');
+export const imageOk = (url: string) => url === '' || url.startsWith('https://') || url.startsWith('/photos/') || url.startsWith('/media/');
 
 export type ProductInput = {
   name: string; categoryId: string; summary: string; description: string; image: string;

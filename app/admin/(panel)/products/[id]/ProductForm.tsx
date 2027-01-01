@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { startTransition, useActionState, useState } from 'react';
 import { editProduct } from '../../../actions';
+import ImageField from './ImageField';
 
 export type Values = {
   name: string; categoryId: string; summary: string; description: string; image: string;
@@ -22,7 +23,7 @@ export default function ProductForm({ id, product: p, categories }: { id: string
       </select></label>
       <label>Short summary<input name="summary" defaultValue={p?.summary} /></label>
       <label>Description<textarea name="description" rows={6} defaultValue={p?.description} /></label>
-      <label>Image address (https://… or /photos/…)<input name="image" defaultValue={p?.image} /></label>
+      <ImageField initial={p?.image ?? ''} />
       <fieldset>
         <legend>Options, price in ₹ and stock</legend>
         {rows.map((v, i) => (

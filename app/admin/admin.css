@@ -21,6 +21,7 @@
 .admin label.check { flex-direction: row; align-items: center; } .admin .check input { width: 20px; height: 20px; min-height: 0; }
 .admin fieldset { border: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .admin .variant { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; }
+.admin .preview { width: 160px; aspect-ratio: 1; object-fit: cover; }
 .admin .error:not(:empty) { color: #a3341c; }
 .admin .login { grid-column: 1 / -1; align-items: center; justify-content: center; }
 @media (max-width: 800px) { .admin { grid-template-columns: 1fr; align-content: start; } .admin aside nav { flex-direction: row; flex-wrap: wrap; gap: 0 16px; } .admin aside form { margin: 0; flex-direction: row; align-items: center; } .admin .variant { grid-template-columns: 1fr 1fr; } }
