@@ -23,6 +23,7 @@ export default async function Order({ params }: { params: Promise<{ id: string }
       <p>{o.paymentMethod}, {o.paymentStatus}. Total {formatINR(o.total)} (shipping {formatINR(o.shippingFee)}, COD fee {formatINR(o.codFee)}, discount {formatINR(o.discount)}{o.couponCode && ` with ${o.couponCode}`}).</p>
       <p className="pre">{`${o.shipping.name}\n${[o.shipping.line1, o.shipping.line2, o.shipping.landmark].filter(Boolean).join(', ')}\n${o.shipping.city}, ${o.shipping.state} ${o.shipping.pincode}\n${o.shipping.phone}\n${o.email}`}</p>
       <div className="scroll"><table><tbody>{items.map((i) => <tr key={i.id}><td>{i.name}<br /><small>{i.variantName}, {i.sku}</small>{i.customization && <p>Personalisation: {i.customization}</p>}</td><td>× {i.quantity}</td><td>{formatINR(i.price * i.quantity)}</td></tr>)}</tbody></table></div>
+      {closed && o.paymentStatus === 'PAID' && <p className="error">Paid order {o.status.toLowerCase()}: refund {formatINR(o.total)} in the Razorpay dashboard or by bank transfer.</p>}
       {closed ? <p>This order is {o.status.toLowerCase()}. Its stock has been returned.</p> : (
         <form action={setOrderStatus} className="bar">
           <input type="hidden" name="id" value={o.id} />

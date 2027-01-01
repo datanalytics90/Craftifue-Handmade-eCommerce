@@ -19,7 +19,7 @@ export default async function Orders() {
         <tbody>{rows.map((o) => (
           <tr key={o.id}>
             <td><Link href={`/admin/orders/${o.id}`}>{o.number}</Link><br /><small>{o.createdAt.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</small></td>
-            <td>{o.email}</td><td>{o.items}</td><td>{formatINR(o.total)}</td><td>{o.paymentMethod}, {o.paymentStatus}</td><td>{o.status}</td>
+            <td>{o.email}</td><td>{o.items}</td><td>{formatINR(o.total)}</td><td>{o.paymentMethod}, {o.paymentStatus}</td><td>{o.status}{o.status === 'CANCELLED' && o.paymentStatus === 'PAID' && <><br /><b className="error">Refund due</b></>}</td>
           </tr>
         ))}</tbody>
       </table></div>

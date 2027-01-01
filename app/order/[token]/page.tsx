@@ -5,7 +5,7 @@ import { currentCustomer } from '@/lib/auth';
 import { hasDb, query } from '@/lib/db';
 import { formatINR } from '@/lib/money';
 import type { Shipping } from '@/lib/orders';
-import { ReturnForm, PendingPayment } from '../../components/OrderActions';
+import { CancelOrder, ReturnForm, PendingPayment } from '../../components/OrderActions';
 import Shell from '../../components/Shell';
 
 export const metadata: Metadata = { title: 'Your order | Craftifue', robots: { index: false, follow: false }, referrer: 'no-referrer' };
@@ -29,6 +29,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
       <div className="split section tight">
         <div className="checkout-fields">
           {o.status === 'PENDING_PAYMENT' && <PendingPayment token={token} />}
+          {o.status === 'CANCELLED' && o.paymentStatus === 'PAID' && <p className="notice">Your payment will be refunded to the original payment method.</p>}
           {o.status === 'CANCELLED' && o.paymentStatus !== 'PAID' && <p className="notice">No payment was taken. <Link className="link" href="/shop">Order again</Link></p>}
           <h2>Progress</h2>
           <ol className="timeline">{events.map((e) => <li key={e.id}><b>{label(e.status)}</b> <span>{when(e.createdAt)}</span></li>)}</ol>
@@ -36,6 +37,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
           <h2>Delivering to</h2>
           <p>{o.shipping.name}<br />{[o.shipping.line1, o.shipping.line2, o.shipping.landmark].filter(Boolean).join(', ')}<br />{o.shipping.city}, {o.shipping.state} {o.shipping.pincode}<br />{o.shipping.phone}</p>
           {o.status === 'DELIVERED' && user?.id === o.userId && <ReturnForm token={token} />}
+          {['PENDING_PAYMENT', 'CONFIRMED', 'PROCESSING', 'PACKED'].includes(o.status) && user && user.id === o.userId && <CancelOrder token={token} />}
         </div>
         <aside className="summary">
           <h2>Items</h2>

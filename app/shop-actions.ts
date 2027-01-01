@@ -9,7 +9,7 @@ import { hasDb, query } from '@/lib/db';
 import { allow, clientIp } from '@/lib/limit';
 import { sendMail, siteUrl } from '@/lib/mail';
 import { formatINR } from '@/lib/money';
-import { createOrder, markPaid, OrderError, quote, switchToCod, type CartLine, type Quote, type Shipping } from '@/lib/orders';
+import { changeStatus, createOrder, markPaid, OrderError, quote, switchToCod, type CartLine, type Quote, type Shipping } from '@/lib/orders';
 import { createPaymentOrder, paymentSignatureOk, razorpayKeyId, razorpayReady } from '@/lib/razorpay';
 
 export type PayDetails = { key: string; orderId: string; amount: number; email: string; phone: string; name: string };
@@ -95,6 +95,16 @@ export async function payOnDelivery(token: string): Promise<string> {
   const error = await switchToCod(text(token, 64));
   if (!error) { after(() => confirmationMail(text(token, 64))); revalidatePath('/order/[token]', 'page'); }
   return error;
+}
+
+export async function cancelOrder(token: string): Promise<string> {
+  const user = await currentCustomer();
+  if (!user) return 'Sign in to cancel this order.';
+  const [o] = await query<{ id: string }>(`select id from "Order" where "accessToken" = $1 and "userId" = $2 and status in ('PENDING_PAYMENT', 'CONFIRMED', 'PROCESSING', 'PACKED')`, [text(token, 64), user.id]);
+  if (!o) return 'This order can no longer be cancelled.';
+  await changeStatus(o.id, 'CANCELLED');
+  revalidatePath('/', 'layout');
+  return '';
 }
 
 export async function trackOrder(_: string, form: FormData): Promise<string> {

@@ -1,6 +1,6 @@
 'use client';
 import { useActionState, useState } from 'react';
-import { payOnDelivery, requestReturn, retryPayment } from '../shop-actions';
+import { cancelOrder, payOnDelivery, requestReturn, retryPayment } from '../shop-actions';
 import { pay } from './pay';
 
 export function PendingPayment({ token }: { token: string }) {
@@ -27,6 +27,20 @@ export function PendingPayment({ token }: { token: string }) {
       <p role="alert">{message}</p>
     </div>
   );
+}
+
+export function CancelOrder({ token }: { token: string }) {
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function cancel() {
+    if (!window.confirm('Cancel this order?')) return;
+    setBusy(true);
+    const error = await cancelOrder(token);
+    if (!error) return window.location.reload();
+    setMessage(error);
+    setBusy(false);
+  }
+  return <div className="stack"><button className="link" disabled={busy} onClick={cancel}>Cancel order</button><p role="alert">{message}</p></div>;
 }
 
 export function ReturnForm({ token }: { token: string }) {
