@@ -7,6 +7,7 @@ import '@fontsource/lato/700.css';
 import '@fontsource/dancing-script/700.css';
 import './globals.css';
 import Footer from './components/Footer';
+import Reveal from './components/Reveal';
 
 export const metadata: Metadata = {
   title: 'Craftifue | Handmade pieces and DIY craft kits',
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a className="skip" href="#main">Skip to content</a>
         {children}
         <Footer />
+        <Reveal />
         <Analytics />
       </body>
     </html>

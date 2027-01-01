@@ -1,10 +1,8 @@
 'use client';
-import Link from 'next/link';
 import { useState } from 'react';
 import { demoProducts } from '@/lib/catalog';
 import { chips, filterProducts, type Chip } from '@/lib/filter';
-import { discountPercent, formatINR } from '@/lib/money';
-import { productPhoto } from '@/lib/photos';
+import ProductCard from './ProductCard';
 
 export default function Products() {
   const [chip, setChip] = useState<Chip>('all');
@@ -21,24 +19,7 @@ export default function Products() {
       </div>
       {shown.length === 0 && <p>Nothing here yet. Choose “All” to see the catalogue.</p>}
       <ul className="grid">
-        {shown.map((p) => {
-          const off = discountPercent(p.price, p.mrp);
-          return (
-            <li key={p.slug} className="card">
-              <img src={productPhoto(p)} alt="" loading="lazy" />
-              <div className="card-body">
-                <h3>{p.name}</h3>
-                <div className="card-row">
-                  <p className="price">
-                    <strong>{formatINR(p.price)}</strong>
-                    {off && <span><s>{formatINR(p.mrp!)}</s> {off}% off</span>}
-                  </p>
-                  <Link className="pill pill-ink small" href="/shop" aria-label={`View ${p.name}`}>View</Link>
-                </div>
-              </div>
-            </li>
-          );
-        })}
+        {shown.map((p) => <ProductCard key={p.slug} product={p} />)}
       </ul>
       <p className="demo-note">Demo catalogue. Images are illustrative and not photos of actual stock.</p>
     </section>
