@@ -11,6 +11,10 @@ describe('listing', () => {
     expect(applyListing(demoProducts, q('q=MANDA')).length).toBeGreaterThan(1);
     expect(applyListing(demoProducts, q('q=zzzz'))).toEqual([]);
   });
+  it('lists photographed products first by default', () => {
+    const blank = { ...demoProducts[0], slug: 'no-photo-yet', bestseller: true, image: undefined };
+    expect(applyListing([blank, ...demoProducts], q('')).at(-1)?.slug).toBe('no-photo-yet');
+  });
   it('filters by category and price, and sorts by price', () => {
     const cat = categories(demoProducts)[0];
     expect(applyListing(demoProducts, q(`category=${slugify(cat)}`)).every((p) => p.category === cat)).toBe(true);

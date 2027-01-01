@@ -9,6 +9,7 @@ import { hasDb, query } from '@/lib/db';
 import { allow, clientIp } from '@/lib/limit';
 import { sendMail, siteUrl } from '@/lib/mail';
 import { formatINR } from '@/lib/money';
+import { notifyAdmin, notifyOrder } from '@/lib/notify';
 import { changeStatus, createOrder, markPaid, OrderError, quote, switchToCod, type CartLine, type Quote, type Shipping } from '@/lib/orders';
 import { createPaymentOrder, paymentSignatureOk, razorpayKeyId, razorpayReady } from '@/lib/razorpay';
 
@@ -41,6 +42,7 @@ async function payDetails(orderId: string): Promise<PayDetails | null> {
 }
 
 async function confirmationMail(token: string) {
+  await notifyOrder('accessToken', token);
   const [o] = await query<{ number: string; email: string; total: number }>('select number, email, total from "Order" where "accessToken" = $1', [token]);
   if (o) await sendMail(o.email, `Your Craftifue order ${o.number}`, `Thank you. We have your order ${o.number} for ${formatINR(o.total)}.\n\nSee it here: ${siteUrl()}/order/${token}`);
 }
@@ -125,6 +127,7 @@ export async function submitReview(slug: string, _: string, form: FormData): Pro
     from "Product" p where p.slug = $2
     on conflict ("productId", "userId") do update set rating = $5, title = $6, body = $7, status = 'PENDING'`,
     [randomUUID(), slug, user.id, user.name, rating, title, body]);
+  after(() => notifyAdmin(`New review for ${slug}`, [['From', user.name], ['Email', user.email], ['Rating', `${rating}/5`], ['Title', title], ['Review', `\n${body}`], ['Approve', `${siteUrl()}/admin/reviews`]], user.email));
   return 'Thank you. Your review will show after it is checked.';
 }
 
@@ -136,5 +139,6 @@ export async function requestReturn(token: string, _: string, form: FormData): P
   const done = await query(`insert into "ReturnRequest" (id, "orderId", "userId", reason)
     select $1, o.id, $3, $4 from "Order" o where o."accessToken" = $2 and o."userId" = $3 and o.status = 'DELIVERED'
       and not exists (select 1 from "ReturnRequest" r where r."orderId" = o.id) returning id`, [randomUUID(), text(token, 64), user.id, reason]);
+  if (done.length) after(() => notifyAdmin('Return requested', [['From', user.name], ['Email', user.email], ['Reason', reason], ['Manage', `${siteUrl()}/admin/returns`]], user.email));
   return done.length ? 'Return requested. We will reply by email.' : 'A return cannot be requested for this order.';
 }

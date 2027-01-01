@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import '@fontsource/instrument-serif';
+import '@fontsource-variable/fraunces/opsz.css';
 import '@fontsource-variable/montserrat';
 import '@fontsource/lato/400.css';
 import '@fontsource/lato/700.css';
@@ -11,8 +11,15 @@ import CatalogProvider from './components/Catalog';
 import Chrome from './components/Chrome';
 import Footer from './components/Footer';
 import SiteAnalytics from './components/SiteAnalytics';
+import GoogleAnalytics from './components/GoogleAnalytics';
+import JsonLd from './components/JsonLd';
+import { siteUrl } from '@/lib/mail';
+import { photos } from '@/lib/photos';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
+  openGraph: { siteName: 'Craftifue', locale: 'en_IN', type: 'website', images: [photos.hero] },
+  twitter: { card: 'summary_large_image' },
   title: 'Craftifue | Handmade pieces and DIY craft kits',
   description: 'Handmade décor and gifts, DIY kits, mandala bases, colours and craft tools.',
 };
@@ -20,7 +27,8 @@ export const metadata: Metadata = {
 export const revalidate = 60;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { announcement } = await getSettings();
+  const { announcement, gaId } = await getSettings();
+  const url = siteUrl();
   return (
     <html lang="en-IN">
       <body>
@@ -29,6 +37,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <CatalogProvider products={await getCatalog()}>{children}</CatalogProvider>
         <Chrome><Footer /></Chrome>
         <SiteAnalytics />
+        <GoogleAnalytics id={gaId} />
+        <JsonLd data={{ '@context': 'https://schema.org', '@graph': [
+          { '@type': 'Organization', name: 'Craftifue', url, logo: `${url}/brand/logo.png` },
+          { '@type': 'WebSite', name: 'Craftifue', url },
+        ] }} />
       </body>
     </html>
   );

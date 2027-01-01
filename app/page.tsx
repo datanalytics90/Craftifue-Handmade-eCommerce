@@ -1,11 +1,16 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Fragment } from 'react';
 import { benefits, custom, feature, hero, intro } from '@/lib/content';
 import { photos } from '@/lib/photos';
 import { liveBanners } from '@/lib/banners';
 import Arrow from './components/Arrow';
 import Header from './components/Header';
+import Marquee from './components/Marquee';
 import Icon from './components/Icon';
 import Products from './components/Products';
+
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 export default async function Home() {
   const banners = await liveBanners();
@@ -17,7 +22,7 @@ export default async function Home() {
         <img className="cover" src={top?.image ?? photos.hero} alt="" fetchPriority="high" />
         <Header tone="light" />
         <div className="hero-title">
-          <h1>{top?.title ?? hero.headline}</h1>
+          <h1>{(top?.title ?? hero.headline).split(' ').map((word, i) => <Fragment key={i}><span className="word" style={{ animationDelay: `${0.15 + i * 0.12}s` }}>{word}</span>{' '}</Fragment>)}</h1>
           <div className="hero-actions">
             <Link className="pill pill-cream" href={top?.href ?? hero.cta.href}>{top?.ctaLabel || hero.cta.label}<Arrow /></Link>
             <Link className="play" href={hero.story.href} aria-label={hero.story.label}>
@@ -31,6 +36,8 @@ export default async function Home() {
         </div>
         <div className="hero-aside"><p>{hero.aside.title}</p><span>{hero.aside.text}</span></div>
       </section>
+
+      <Marquee />
 
       <ul className="benefits">
         {benefits.map((b) => <li key={b.text}><Icon name={b.icon} /><span>{b.text}</span></li>)}

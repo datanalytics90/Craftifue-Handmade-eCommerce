@@ -1,4 +1,5 @@
 import type { Product } from './filter';
+import { NO_PHOTO, productPhoto } from './photos';
 
 export const sorts = [
   { id: 'featured', label: 'Featured' },
@@ -34,7 +35,9 @@ export function applyListing(list: Product[], { q, category, max, sort }: Listin
   if (sort === 'price-asc') out.sort((a, b) => a.price - b.price);
   if (sort === 'price-desc') out.sort((a, b) => b.price - a.price);
   if (sort === 'newest') out.sort((a, b) => Number(b.isNew) - Number(a.isNew));
-  if (sort === 'featured') out.sort((a, b) => Number(b.bestseller) - Number(a.bestseller));
+  // Items still waiting for a photo go to the end of the default view.
+  const pictured = (p: Product) => Number(productPhoto(p) !== NO_PHOTO);
+  if (sort === 'featured') out.sort((a, b) => pictured(b) - pictured(a) || Number(b.bestseller) - Number(a.bestseller));
   return out;
 }
 

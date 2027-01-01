@@ -6,6 +6,7 @@ import { getCatalog } from '@/lib/store';
 import { collectionProducts } from '@/lib/collections';
 import { infoPages } from '@/lib/pages';
 import { dbFaq, dbPage } from '@/lib/content-pages';
+import { clip, page as seo } from '@/lib/seo';
 import Prose from '../components/Prose';
 import ListingPage from '../components/ListingPage';
 import Shell from '../components/Shell';
@@ -24,7 +25,8 @@ export const generateStaticParams = () => [...Object.keys(listings), ...Object.k
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { page } = await params;
-  return { title: `${(listings[page] ?? infoPages[page])?.title ?? 'Page'} | Craftifue` };
+  const title = (listings[page] ?? infoPages[page])?.title ?? 'Page';
+  return seo(title, clip(infoPages[page]?.intro ?? `${title} from Craftifue: handmade pieces and DIY craft supplies.`), `/${page}`);
 }
 
 export default async function Page({ params }: Props) {

@@ -1,4 +1,6 @@
+import { after } from 'next/server';
 import { hasDb, query } from '@/lib/db';
+import { notifyOrder } from '@/lib/notify';
 import { markPaid } from '@/lib/orders';
 import { webhookSignatureOk } from '@/lib/razorpay';
 
@@ -10,7 +12,9 @@ export async function POST(req: Request) {
   if (id && (await query('select 1 from "WebhookEvent" where id = $1', [id])).length) return Response.json({ ok: true });
   const data = JSON.parse(body);
   const payment = data.payload?.payment?.entity;
-  if ((data.event === 'payment.captured' || data.event === 'order.paid') && payment?.order_id) await markPaid(payment.order_id, payment.id, payment.amount, payment.method);
+  if ((data.event === 'payment.captured' || data.event === 'order.paid') && payment?.order_id) {
+    if (await markPaid(payment.order_id, payment.id, payment.amount, payment.method)) after(() => notifyOrder('razorpayOrderId', payment.order_id));
+  }
   // Recorded only after the work succeeds, so a failure is retried by Razorpay.
   if (id) await query('insert into "WebhookEvent" (id, event) values ($1, $2) on conflict do nothing', [id, String(data.event)]);
   return Response.json({ ok: true });

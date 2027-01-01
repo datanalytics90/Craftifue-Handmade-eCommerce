@@ -27,6 +27,13 @@ The admin panel is at `/admin`. It needs one server-side environment variable, `
 - Sign in with an `ADMIN` or `STAFF` account from the `User` table. To reset a password: `DATABASE_URL=... node scripts/set-admin-password.mjs <email>`.
 - Admin covers products and their options, categories, order status, saved carts and messages.
 - Product photos upload to the private `assets` bucket and are served from `/media/`. The server reads `STOREFRONT_V2_AWS_ENDPOINT_URL_S3`, `..._ACCESS_KEY_ID`, `..._SECRET_ACCESS_KEY` and `..._REGION` (or the unprefixed names).
-- Shoppers can sign up and sign in (`/sign-in`, `/account`). Forgot password (store and `/admin/forgot-password`) emails a one-time, 30-minute link through Resend; set `RESEND_API_KEY` and `EMAIL_FROM` (a sender on a domain verified in Resend). Sign-up does not verify the email address yet.
+- Shoppers can sign up and sign in (`/sign-in`, `/account`). Forgot password (store and `/admin/forgot-password`) emails a one-time, 30-minute link over SMTP. Sign-up does not verify the email address yet.
 - Not built yet: placing orders and payments, reminder emails, coupons, banner and page editing.
 - `db/test-schema.sql` is for local testing only. Do not run it on the real database.
+
+## Email, analytics and SEO
+
+- Email goes over SMTP. Set `SMTP_USER` (the mailbox) and `SMTP_PASS` (for Zoho, an app password) in Vercel. Defaults: `SMTP_HOST=smtp.zoho.in`, `SMTP_PORT=465`, `EMAIL_FROM` = `SMTP_USER`.
+- Contact, custom order, review, return, saved cart, new account and new order notices go to `admin@craftifue.store` (`NOTIFY_EMAIL` changes it). Every submission is also kept in the admin panel.
+- Google Analytics 4: save the measurement ID in `/admin/settings`. Nothing is sent from `/admin`, `/order` or `/reset-password`.
+- SEO: per-page titles, descriptions and canonical addresses, `/sitemap.xml`, `/robots.txt` and product structured data.

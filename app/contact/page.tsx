@@ -1,9 +1,9 @@
-import type { Metadata } from 'next';
+import { page } from '@/lib/seo';
 import { getSettings } from '@/lib/settings';
 import { ContactForm } from '../components/Forms';
 import Shell from '../components/Shell';
 
-export const metadata: Metadata = { title: 'Contact | Craftifue' };
+export const metadata = page('Contact', 'Ask Craftifue about a handmade piece, a DIY kit or your order.', '/contact');
 export default async function Contact() {
   const s = await getSettings();
   return (

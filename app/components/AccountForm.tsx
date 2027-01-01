@@ -18,14 +18,10 @@ export default function AccountForm({ action, fields, submit }: {
   return (
     // Submitted by hand so the typed values stay after an error.
     <form method="post" className="stack" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); startTransition(() => run(data)); }}>
-      {fields.map((key) => (
-        <label key={key}>{FIELDS[key].label}
-          <input name={key === 'newPassword' ? 'password' : key} type={FIELDS[key].type} autoComplete={FIELDS[key].autoComplete} required />
-        </label>
-      ))}
+      {fields.map((key) => <Field key={key} name={key === 'newPassword' ? 'password' : key} {...FIELDS[key]} />)}
       {fields.includes('confirm') && <TokenField />}
       <p role="alert" className="error">{state.error}</p>
-      <p role="status">{state.done} {state.next && <Link href={state.next}>Sign in</Link>}</p>
+      <p role="status">{state.done}{state.next && <> <Link href={state.next}>Sign in</Link></>}</p>
       {!state.next && <button className="pill pill-ink" disabled={busy}>{submit}</button>}
     </form>
   );
@@ -41,4 +37,18 @@ function TokenField() {
     window.history.replaceState(null, '', window.location.pathname);
   }, []);
   return <input type="hidden" name="token" value={token} />;
+}
+
+/** Label floats above the typed value; password fields can be shown. */
+function Field({ label, type, ...input }: { label: string; type: string; name: string; autoComplete: string }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="float">
+      <label>
+        <input {...input} type={shown ? 'text' : type} placeholder=" " required />
+        <span>{label}</span>
+      </label>
+      {type === 'password' && <button type="button" className="reveal-pass" aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</button>}
+    </div>
+  );
 }
