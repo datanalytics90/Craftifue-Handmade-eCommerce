@@ -15,9 +15,9 @@ export function ecommerce(lines: Sold[]) {
   };
 }
 
-export function purchase(number: string, q: { lines: Sold[]; total: number; shippingFee: number; codFee: number; tax: number; couponCode: string | null }) {
+export function purchase(number: string, q: { lines: Sold[]; total: number; shippingFee: number; codFee: number; giftFee?: number; tax: number; couponCode: string | null }) {
   return {
-    ...ecommerce(q.lines), transaction_id: number, value: (q.total - q.shippingFee - q.codFee) / 100,
+    ...ecommerce(q.lines), transaction_id: number, value: (q.total - q.shippingFee - q.codFee - (q.giftFee ?? 0)) / 100,
     shipping: (q.shippingFee + q.codFee) / 100, tax: q.tax / 100, ...(q.couponCode ? { coupon: q.couponCode } : {}),
   };
 }

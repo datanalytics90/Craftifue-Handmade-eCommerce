@@ -7,7 +7,7 @@ import { getSettings } from './settings';
 
 export type CartLine = { slug: string; qty: number; v?: string; note?: string };
 export type QuoteLine = { productId: string; variantId: string; slug: string; name: string; variantName: string; sku: string; image: string; hsn: string; price: number; quantity: number; gstRate: number; note: string };
-export type Quote = Totals & { lines: QuoteLine[]; errors: string[]; couponCode: string | null; couponMessage: string; codOk: boolean; ordering: boolean; discountLabel: string; nudge: string };
+export type Quote = Totals & { lines: QuoteLine[]; errors: string[]; couponCode: string | null; couponMessage: string; codOk: boolean; ordering: boolean; discountLabel: string; nudge: string; giftOffer: number | null };
 export type Shipping = { name: string; phone: string; line1: string; line2: string; landmark: string; city: string; state: string; pincode: string };
 
 const NOW = `(now() at time zone 'utc')`;
@@ -81,7 +81,7 @@ async function findCoupon(code: string, email: string, early: number): Promise<{
 }
 
 /** Prices, stock and fees always come from the database, never from the browser. */
-export async function quote(cart: CartLine[], opts: { coupon?: string; pincode?: string; method: 'RAZORPAY' | 'COD'; email?: string; userId?: string | null }): Promise<Quote> {
+export async function quote(cart: CartLine[], opts: { coupon?: string; pincode?: string; method: 'RAZORPAY' | 'COD'; email?: string; userId?: string | null; gift?: boolean }): Promise<Quote> {
   await releaseExpired();
   const s = await getSettings();
   const errors: string[] = [], lines: QuoteLine[] = [];
@@ -108,11 +108,12 @@ export async function quote(cart: CartLine[], opts: { coupon?: string; pincode?:
   const code = String(opts.coupon ?? '').trim().toUpperCase();
   const found = code ? await findCoupon(code, opts.email ?? '', await earlyHours(opts.userId, s)) : { message: '' as string, coupon: undefined };
   const { perks, nudge } = await checkoutPerks(opts.userId, lines.reduce((n, l) => n + l.price * l.quantity, 0), s);
-  const t = totals(lines, s, opts.method, found.coupon, pin?.fee, perks);
+  const t = totals(lines, s, opts.method, found.coupon, pin?.fee, perks, opts.gift);
   const short = found.coupon && t.subtotal < found.coupon.minSubtotal;
   const none = !!found.coupon && !couponItems(lines, found.coupon).length;
   return {
     ...t, lines, errors,
+    giftOffer: s.giftWrapEnabled === 'true' ? Math.round((Number(s.giftWrapFee) || 0) * 100) : null,
     couponCode: found.coupon && !short && !none ? code : null,
     couponMessage: found.message || (none ? `${code} is for particular products, and none of them are in your cart.` : short ? `Add more to use ${code}. It needs a subtotal of ₹${found.coupon!.minSubtotal / 100}.` : code ? `${code} applied.` : ''),
     codOk: codAllowed(s, t.total, pin?.codAvailable ?? true),
@@ -124,11 +125,11 @@ export async function quote(cart: CartLine[], opts: { coupon?: string; pincode?:
 
 export type Placed = { id: string; number: string; accessToken: string; total: number; method: 'RAZORPAY' | 'COD' };
 
-export async function createOrder(input: { cart: CartLine[]; coupon?: string; method: 'RAZORPAY' | 'COD'; email: string; shipping: Shipping; key: string; userId: string | null }): Promise<Placed> {
+export async function createOrder(input: { cart: CartLine[]; coupon?: string; method: 'RAZORPAY' | 'COD'; email: string; shipping: Shipping; key: string; userId: string | null; gift?: { message: string } }): Promise<Placed> {
   const select = `select id, number, "accessToken", total, "paymentMethod" method from "Order" where "idempotencyKey" = $1`;
   const [again] = await query<Placed>(select, [input.key]);
   if (again) return again; // a double click or a retried request
-  const q = await quote(input.cart, { coupon: input.coupon, pincode: input.shipping.pincode, method: input.method, email: input.email, userId: input.userId });
+  const q = await quote(input.cart, { coupon: input.coupon, pincode: input.shipping.pincode, method: input.method, email: input.email, userId: input.userId, gift: !!input.gift });
   if (!q.ordering) throw new OrderError('We are not taking orders right now.');
   if (q.errors.length) throw new OrderError(q.errors[0]);
   if (input.method === 'COD' && !q.codOk) throw new OrderError('Cash on delivery is not available for this order.');
@@ -143,6 +144,8 @@ export async function createOrder(input: { cart: CartLine[]; coupon?: string; me
         case when $10::text = 'RAZORPAY' then ${NOW} + make_interval(mins => $19) end)`,
       [id, number, accessToken, input.key, input.userId, input.email, input.shipping.phone, JSON.stringify(input.shipping), status, input.method,
         q.subtotal, q.discount, q.shippingFee, q.codFee, q.tax, q.taxInclusive, q.total, q.couponCode, PAY_MINUTES]);
+    // Written apart, so orders without a gift never depend on the gift columns.
+    if (input.gift && (await getSettings()).giftWrapEnabled === 'true') await c.query('update "Order" set "giftWrap" = true, "giftMessage" = $2, "giftFee" = $3 where id = $1', [id, input.gift.message, q.giftFee]);
     for (const l of q.lines) {
       const line = l.price * l.quantity;
       const tax = Math.round(q.taxInclusive ? line - line / (1 + l.gstRate / 100) : (line * l.gstRate) / 100);

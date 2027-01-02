@@ -6,6 +6,10 @@ import { discountPercent, formatINR } from '@/lib/money';
 import { productPhoto } from '@/lib/photos';
 import { getCatalog } from '@/lib/store';
 import { siteUrl } from '@/lib/mail';
+import { guides } from '@/lib/extras';
+import { getSettings } from '@/lib/settings';
+import PincodeCheck from '../../components/PincodeCheck';
+import StockAlert from '../../components/StockAlert';
 import { clip, page } from '@/lib/seo';
 import JsonLd from '../../components/JsonLd';
 import BuyBox from '../../components/BuyBox';
@@ -39,6 +43,8 @@ export default async function ProductPage({ params }: Props) {
   const related = demoProducts.filter((x) => x.slug !== slug && x.group === p.group)
     .concat(demoProducts.filter((x) => x.slug !== slug && x.group !== p.group && x.bestseller)).slice(0, 4);
   const about = aboutText(p.description);
+  const [s, allGuides] = await Promise.all([getSettings(), guides()]);
+  const guide = allGuides.find((g) => g.slug === slug);
   const details = [
     ...(about && about !== p.summary ? [['Description', about]] : []),
     ...(p.material ? [['Material', p.material]] : []),
@@ -63,7 +69,9 @@ export default async function ProductPage({ params }: Props) {
           <p className="price big"><strong>{formatINR(p.price)}</strong>{off && <span><s>{formatINR(p.mrp!)}</s> {off}% off</span>}</p>
           <OfferBadge offer={p.offer} />
           {p.summary && <p>{p.summary}</p>}
-          {p.stock === 0 ? <p className="notice">Out of stock.</p> : <BuyBox product={p} />}
+          {p.stock === 0 ? <><p className="notice">Out of stock.</p>{s.stockAlertsEnabled === 'true' && <StockAlert slug={p.slug} />}</> : <BuyBox product={p} />}
+          {s.deliveryCheckEnabled === 'true' && <PincodeCheck />}
+          {guide && <p><Link className="link" href={`/guides/${p.slug}`}>How to make it: {guide.title}</Link></p>}
           <p className="product-tools"><SaveButton slug={p.slug} /><CompareButton slug={p.slug} /><AskButton name={p.name} /></p>
           <ViewTracker slug={p.slug} />
           <div className="accordions">

@@ -24,10 +24,10 @@ const text = (x: unknown, max = 200) => String(x ?? '').trim().slice(0, max);
 const method = (x: unknown): Method => (x === 'COD' ? 'COD' : 'RAZORPAY');
 const limited = async (name: string, max: number) => !(await allow(`${name}:${clientIp(await headers())}`, max, 900));
 
-export async function getQuote(cart: CartLine[], coupon: string, pincode: string, pay: string): Promise<(Quote & { online: boolean }) | null> {
+export async function getQuote(cart: CartLine[], coupon: string, pincode: string, pay: string, gift = false): Promise<(Quote & { online: boolean }) | null> {
   if (!hasDb() || (await limited('quote', 200))) return null;
   const user = await currentCustomer();
-  return { ...(await quote(cart, { coupon: text(coupon, 40), pincode: text(pincode, 6), method: method(pay), email: user?.email, userId: user?.id })), online: razorpayReady() };
+  return { ...(await quote(cart, { coupon: text(coupon, 40), pincode: text(pincode, 6), method: method(pay), email: user?.email, userId: user?.id, gift: gift === true })), online: razorpayReady() };
 }
 
 /** Creates the Razorpay side of an order. Null when Razorpay cannot be reached. */
@@ -51,7 +51,7 @@ async function confirmationMail(token: string) {
   if (o) await sendMail(o.email, `Your Craftifue order ${o.number}`, `Thank you. We have your order ${o.number} for ${formatINR(o.total)}.\n\nSee it here: ${siteUrl()}/order/${token}`);
 }
 
-export async function placeOrder(input: { cart: CartLine[]; coupon: string; method: string; email: string; shipping: Shipping; key: string; whatsapp?: boolean }): Promise<PlaceResult> {
+export async function placeOrder(input: { cart: CartLine[]; coupon: string; method: string; email: string; shipping: Shipping; key: string; whatsapp?: boolean; gift?: { message: string } }): Promise<PlaceResult> {
   if (!hasDb()) return { error: 'Ordering is not available right now.' };
   const s = input.shipping ?? ({} as Shipping);
   const shipping: Shipping = { name: text(s.name, 100), phone: text(s.phone, 15), line1: text(s.line1), line2: text(s.line2), landmark: text(s.landmark), city: text(s.city, 80), state: text(s.state, 80), pincode: text(s.pincode, 6) };
@@ -66,7 +66,7 @@ export async function placeOrder(input: { cart: CartLine[]; coupon: string; meth
   if (await limited('order', 10)) return { error: 'Too many orders in a short time. Wait 15 minutes.' };
   const user = await currentCustomer();
   try {
-    const order = await createOrder({ cart: input.cart, coupon: input.coupon, method: pay, email, shipping, key: input.key, userId: user?.id ?? null });
+    const order = await createOrder({ cart: input.cart, coupon: input.coupon, method: pay, email, shipping, key: input.key, userId: user?.id ?? null, gift: input.gift ? { message: text(input.gift.message) } : undefined });
     if (input.whatsapp === true && (await getSettings()).whatsappEnabled === 'true') await query('update "Order" set "whatsappOptIn" = true where id = $1', [order.id]);
     if (user) await query(`insert into "Address" (id, "userId", name, phone, line1, line2, landmark, city, state, pincode)
       select $1,$2,$3,$4,$5,$6,$7,$8,$9,$10 where not exists (select 1 from "Address" where "userId" = $2 and line1 = $5 and pincode = $10)`,
@@ -142,4 +142,17 @@ export async function requestReturn(token: string, _: string, form: FormData): P
       and not exists (select 1 from "ReturnRequest" r where r."orderId" = o.id) returning id`, [randomUUID(), text(token, 64), user.id, reason]);
   if (done.length) after(() => notifyAdmin('Return requested', [['From', user.name], ['Email', user.email], ['Reason', reason], ['Manage', `${siteUrl()}/admin/returns`]], user.email));
   return done.length ? 'Return requested. We will reply by email.' : 'A return cannot be requested for this order.';
+}
+
+/** What checkout would say about this pincode, for the product page. */
+export async function checkPincode(pincode: string): Promise<string> {
+  const pin = text(pincode, 6);
+  if (!/^[1-9]\d{5}$/.test(pin)) return 'Enter a 6-digit pincode.';
+  const s = await getSettings();
+  if (!hasDb() || s.deliveryCheckEnabled !== 'true' || (await limited('pincode', 60))) return 'Delivery is shown at checkout.';
+  const [rule] = await query<{ serviceable: boolean; codAvailable: boolean; fee: number | null }>(`select serviceable, "codAvailable", fee from "PincodeRule" where $1 like prefix || '%' order by length(prefix) desc limit 1`, [pin]);
+  if (rule && !rule.serviceable) return `Sorry, we do not deliver to ${pin} yet.`;
+  const fee = rule?.fee ?? Math.round((Number(s.shippingFee) || 0) * 100);
+  const free = Number(s.freeShippingAt) || 0;
+  return `We deliver to ${pin}. Shipping ${fee ? formatINR(fee) : 'is free'}${fee && free ? `, free on orders of ₹${free} or more` : ''}. ${s.codEnabled === 'true' && (rule?.codAvailable ?? true) ? 'Cash on delivery available.' : 'Online payment only.'}`;
 }

@@ -1,4 +1,5 @@
 'use server';
+import { notifyRestocked } from '@/lib/extras';
 import { spendSlabs } from '@/lib/loyalty';
 import { isGaId } from '@/lib/analytics';
 import { revalidatePath } from 'next/cache';
@@ -107,7 +108,8 @@ export async function saveResource(name: string, id: string | null, _: string, f
       values ($1, ${r.fields.map((f, i) => cast(f.name, i + 2)).join(', ')}${r.stamp ? `, (now() at time zone 'utc')` : ''})`, [randomUUID(), ...values]);
   } catch (e) {
     if ((e as { code?: string }).code === '23505') return 'That code or address name is already used.';
-    if ((e as { code?: string }).code === '42703') return 'The database needs update 003 before this can be saved.';
+    if ((e as { code?: string }).code === '42703') return 'The database needs the latest update before this can be saved.';
+    if ((e as { code?: string }).code === '42P01') return 'The database needs update 004 before this can be saved.';
     throw e;
   }
   refresh();
@@ -123,8 +125,12 @@ export async function deleteResource(form: FormData) {
 export async function saveSettings(_: string, form: FormData): Promise<string> {
   await requireAdmin();
   const values = SETTING_FIELDS.map(([key]) => [key, text(form, key).trim().slice(0, 500)] as const);
+  // These write to tables or columns from update 004; switching them on earlier would break checkout.
+  if (['giftWrapEnabled', 'stockAlertsEnabled'].some((k) => text(form, k) === 'true')
+    && !(await query(`select 1 from information_schema.columns where table_name = 'Order' and column_name = 'giftFee'`)).length)
+    return 'Run database update 004 before switching on gift wrap or "Notify me".';
   for (const [key, value] of values) {
-    if (['codFee', 'codMaxOrder', 'shippingFee', 'freeShippingAt'].includes(key) && !/^\d{1,6}$/.test(value)) return `${key} must be a whole number of rupees.`;
+    if (['codFee', 'codMaxOrder', 'shippingFee', 'freeShippingAt', 'giftWrapFee'].includes(key) && !/^\d{1,6}$/.test(value)) return `${key} must be a whole number of rupees.`;
     if (isSwitch(key) && value !== 'true' && value !== 'false') return `${key} must be true or false.`;
     if (['aiDailyLimit', 'cartReminderHours', 'pointsPer100', 'pointValuePaise', 'minRedeemPoints', 'silverAt', 'saleEarlyHours', 'goldAt', 'platinumAt', 'referralPoints', 'birthdayPoints'].includes(key) && !/^\d{1,7}$/.test(value)) return `${key} must be a whole number.`;
     if (key === 'spendDiscounts' && value && spendSlabs(value).length !== value.split(',').length) return 'Write spend discounts like 2000:5, 4000:10.';
@@ -186,4 +192,17 @@ export async function importFile(form: FormData): Promise<Preview> {
     console.error('Import failed', (e as Error).message);
     return no(e instanceof SyntaxError ? 'The JSON file is not valid.' : (e as Error).message.startsWith('Use a ') || (e as Error).message.startsWith('The JSON') ? (e as Error).message : 'The file could not be read or saved. Check it and try again.');
   }
+}
+
+export async function setBooking(form: FormData) {
+  await requireAdmin();
+  const status = text(form, 'status');
+  if (['NEW', 'CONFIRMED', 'CANCELLED'].includes(status)) await query('update "WorkshopBooking" set status = $2 where id = $1', [text(form, 'id'), status]);
+  refresh();
+}
+
+export async function sendStockAlerts() {
+  await requireAdmin();
+  await notifyRestocked();
+  refresh();
 }

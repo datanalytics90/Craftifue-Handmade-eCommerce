@@ -6,11 +6,11 @@ import { logout } from '../actions';
 
 const GROUPS: { name: string; icon: string; links: [string, string][] }[] = [
   { name: 'Overview', icon: 'M4 13h6V4H4zm10 7h6v-9h-6zM4 20h6v-4H4zm10-12h6V4h-6z', links: [['/admin', 'Dashboard'], ['/admin/analytics', 'Analytics'], ['/admin/reports', 'Reports']] },
-  { name: 'Sales', icon: 'M5 8h14l-1 12H6zm4 0a3 3 0 0 1 6 0', links: [['/admin/orders', 'Orders'], ['/admin/returns', 'Returns'], ['/admin/carts', 'Saved carts']] },
+  { name: 'Sales', icon: 'M5 8h14l-1 12H6zm4 0a3 3 0 0 1 6 0', links: [['/admin/orders', 'Orders'], ['/admin/returns', 'Returns'], ['/admin/carts', 'Saved carts'], ['/admin/bookings', 'Workshop bookings'], ['/admin/stock-alerts', 'Back-in-stock requests']] },
   { name: 'Catalogue', icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9', links: [['/admin/products', 'Products'], ['/admin/categories', 'Categories'], ['/admin/reviews', 'Reviews']] },
   { name: 'Customers', icon: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 10a8 8 0 0 1 16 0', links: [['/admin/customers', 'Customers'], ['/admin/messages', 'Messages'], ['/admin/rewards', 'Rewards'], ['/admin/assistant', 'Assistant']] },
-  { name: 'Marketing', icon: 'M3 10v4h4l9 5V5l-9 5zm17-1v6', links: [['/admin/manage/coupons', 'Coupons'], ['/admin/manage/banners', 'Banners']] },
-  { name: 'Content', icon: 'M6 3h8l4 4v14H6zm8 0v4h4M9 12h6M9 16h6', links: [['/admin/manage/pages', 'Pages'], ['/admin/manage/faq', 'FAQ']] },
+  { name: 'Marketing', icon: 'M3 10v4h4l9 5V5l-9 5zm17-1v6', links: [['/admin/manage/coupons', 'Coupons'], ['/admin/manage/banners', 'Banners'], ['/admin/manage/workshops', 'Workshops']] },
+  { name: 'Content', icon: 'M6 3h8l4 4v14H6zm8 0v4h4M9 12h6M9 16h6', links: [['/admin/manage/pages', 'Pages'], ['/admin/manage/faq', 'FAQ'], ['/admin/manage/guides', 'Kit guides'], ['/admin/manage/gallery', 'Customer gallery']] },
   { name: 'Configuration', icon: 'M4 7h10m4 0h2M4 17h2m4 0h10M16 4v6M8 14v6', links: [['/admin/manage/pincodes', 'Delivery pincodes'], ['/admin/settings', 'Settings']] },
 ];
 

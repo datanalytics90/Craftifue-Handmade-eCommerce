@@ -4,7 +4,7 @@ export type Item = { price: number; quantity: number; gstRate: number; slug?: st
 export type Coupon = { code: string; type: 'PERCENT' | 'FLAT' | 'FREE_SHIPPING'; value: number; minSubtotal: number; maxDiscount: number; products?: string };
 /** An automatic benefit at checkout: a percentage off goods and, optionally, free shipping. `label` is shown to the shopper. */
 export type Perks = { label: string; percent: number; freeShipping: boolean };
-export type Totals = { subtotal: number; discount: number; memberDiscount: number; shippingFee: number; codFee: number; tax: number; taxInclusive: boolean; total: number };
+export type Totals = { subtotal: number; discount: number; memberDiscount: number; shippingFee: number; codFee: number; giftFee: number; tax: number; taxInclusive: boolean; total: number };
 
 const rupees = (v: string) => Math.max(0, Math.round((Number(v) || 0) * 100));
 
@@ -15,7 +15,7 @@ export function couponItems(items: Item[], coupon?: Coupon | null): Item[] {
 }
 
 /** All amounts are integer paise. `pinFee` overrides the standard shipping fee for a pincode. */
-export function totals(items: Item[], s: Settings, method: 'RAZORPAY' | 'COD', coupon?: Coupon | null, pinFee?: number | null, perks?: Perks | null): Totals {
+export function totals(items: Item[], s: Settings, method: 'RAZORPAY' | 'COD', coupon?: Coupon | null, pinFee?: number | null, perks?: Perks | null, gift = false): Totals {
   const subtotal = items.reduce((n, i) => n + i.price * i.quantity, 0);
   // A coupon made for particular products discounts only those lines. The minimum still counts the whole cart.
   const eligible = couponItems(items, coupon).reduce((n, i) => n + i.price * i.quantity, 0);
@@ -32,13 +32,14 @@ export function totals(items: Item[], s: Settings, method: 'RAZORPAY' | 'COD', c
   discount += memberDiscount;
   const shippingFee = free ? 0 : pinFee ?? rupees(s.shippingFee);
   const codFee = method === 'COD' ? rupees(s.codFee) : 0;
+  const giftFee = gift && s.giftWrapEnabled === 'true' ? rupees(s.giftWrapFee) : 0;
   const taxInclusive = s.taxInclusive !== 'false';
   const share = subtotal ? (subtotal - discount) / subtotal : 0;
   const tax = items.reduce((n, i) => {
     const line = i.price * i.quantity * share;
     return n + Math.round(taxInclusive ? line - line / (1 + i.gstRate / 100) : (line * i.gstRate) / 100);
   }, 0);
-  return { subtotal, discount, memberDiscount, shippingFee, codFee, tax, taxInclusive, total: subtotal - discount + shippingFee + codFee + (taxInclusive ? 0 : tax) };
+  return { subtotal, discount, memberDiscount, shippingFee, codFee, giftFee, tax, taxInclusive, total: subtotal - discount + shippingFee + codFee + giftFee + (taxInclusive ? 0 : tax) };
 }
 
 export const codAllowed = (s: Settings, total: number, pinAllows = true) =>
