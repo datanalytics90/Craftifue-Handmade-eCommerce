@@ -1,4 +1,5 @@
 import mysql, { type Pool, type PoolConnection, type ResultSetHeader } from 'mysql2/promise';
+import { connectionOptions } from './mysql-options.mjs';
 
 /*
  * MySQL 8 / MariaDB 10.5+ access. SQL in this project writes "quoted" names and $1, $2 placeholders;
@@ -14,12 +15,6 @@ const SESSION = [
 // JSON columns and aliases. MariaDB returns JSON as text, MySQL already parsed.
 const JSON_FIELDS = new Set(['items', 'shipping', 'specs', 'media', 'tags']);
 
-/** MySQL 8 may send its password key unencrypted. Accept that only when the server is this machine; elsewhere use ssl in the URL. */
-export const onThisMachine = (url: string) => /^(127\.0\.0\.1|localhost|\[::1\])$/.test(new URL(url).hostname);
-
-/** MYSQL_CA holds the provider's certificate (PEM text). With it the connection is encrypted and the certificate checked. */
-export const tls = (): { ssl?: { ca: string; rejectUnauthorized: true } } => (process.env.MYSQL_CA ? { ssl: { ca: process.env.MYSQL_CA, rejectUnauthorized: true } } : {});
-
 const store = globalThis as { mysqlPool?: Pool };
 
 export function hasDb() {
@@ -33,7 +28,7 @@ function pool(): Pool {
   if (!process.env.MYSQL_URL) throw new Error('MYSQL_URL is not set');
   if (store.mysqlPool) return store.mysqlPool;
   const made = mysql.createPool({
-    uri: process.env.MYSQL_URL, connectionLimit: 3, allowPublicKeyRetrieval: onThisMachine(process.env.MYSQL_URL), ...tls(), charset: 'utf8mb4', timezone: 'Z',
+    ...connectionOptions(process.env.MYSQL_URL), connectionLimit: 3, timezone: 'Z',
     decimalNumbers: true, stringifyObjects: true,
     // TINYINT(1) is this schema's boolean.
     typeCast: (field, next) => {
