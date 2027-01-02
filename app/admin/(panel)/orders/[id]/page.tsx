@@ -7,6 +7,8 @@ import { formatINR } from '@/lib/money';
 import type { Shipping } from '@/lib/orders';
 import { orderMessage, waNumber } from '@/lib/whatsapp';
 import { markPaidByHand, setOrderStatus, setTracking } from '../../../actions';
+import { shiprocketReady } from '@/lib/shiprocket';
+import BookCourier from './BookCourier';
 
 export default async function Order({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
@@ -41,6 +43,9 @@ export default async function Order({ params }: { params: Promise<{ id: string }
         href={`https://wa.me/${waNumber(o.shipping.phone)}?text=${encodeURIComponent(orderMessage({ ...o, name: o.shipping.name }))}`}>Send this update on WhatsApp</a></p>}
       {sent.map((w) => <p key={w.id}>Automatic {w.kind.toLowerCase()} message: {w.status}{w.error && `, ${w.error}`}</p>)}
       <h2>Dispatch</h2>
+      {['CONFIRMED', 'PROCESSING', 'PACKED'].includes(o.status) && !o.trackingNumber && (shiprocketReady() ? <BookCourier id={o.id} />
+        : <p>Shiprocket is not connected. Add SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD in Vercel, or type the courier details below.</p>)}
+      {o.courier && o.trackingNumber && o.status === 'CANCELLED' && <p className="error">Also cancel this shipment in Shiprocket.</p>}
       <form action={setTracking} className="stack">
         <input type="hidden" name="id" value={o.id} />
         <label>Courier<input name="courier" defaultValue={o.courier} /></label>

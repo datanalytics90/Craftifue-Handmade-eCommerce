@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { randomUUID } from 'node:crypto';
 import { addCategory, ORDER_STATUSES, parseProduct, saveProduct } from '@/lib/admin';
 import { changeStatus } from '@/lib/orders';
+import { bookCourier, parseParcel } from '@/lib/shiprocket';
 import { after } from 'next/server';
 import { orderPoints } from '@/lib/loyalty';
 import { sendCartReminders } from '@/lib/reminders';
@@ -58,6 +59,14 @@ export async function setOrderStatus(form: FormData) {
     after(() => sendOrderUpdate(id));
   }
   revalidatePath('/admin/orders', 'layout');
+}
+export async function sendToCourier(_: string, form: FormData): Promise<string> {
+  await requireAdmin();
+  const parcel = parseParcel(form);
+  if (!parcel) return 'Enter a weight up to 100 kg and sizes from 1 to 300 cm.';
+  const message = await bookCourier(text(form, 'id'), parcel);
+  revalidatePath('/admin/orders', 'layout');
+  return message;
 }
 export async function setTracking(form: FormData) {
   await requireAdmin();
