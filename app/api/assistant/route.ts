@@ -1,5 +1,7 @@
 import { headers } from 'next/headers';
 import { aiReady, ask, type Photo, type Turn } from '@/lib/assistant';
+import { currentCustomer } from '@/lib/auth';
+import { trackingRequest, trackReply } from '@/lib/tracking';
 import { hasDb } from '@/lib/db';
 import { allow, clientIp } from '@/lib/limit';
 import { imageType } from '@/lib/media';
@@ -37,5 +39,10 @@ export async function POST(request: Request) {
   const last = turns.at(-1);
   if (!/^[0-9a-f-]{36}$/.test(session) || last?.role !== 'user' || (!last.text.trim() && !photo)) return fail('Type a question.', 400);
   if (!(await allow(`assistant:${clientIp(await headers())}`, 20, 600))) return fail('Too many questions in a short time. Try again in a few minutes.', 429);
+  const order = photo ? null : trackingRequest(turns);
+  if (order) {
+    if (order.number && order.email && !(await allow(`track:${clientIp(await headers())}`, 20, 900))) return fail('Too many tries. Wait 15 minutes.', 429);
+    return Response.json(await trackReply(order, (await currentCustomer())?.id ?? null, session, last.text));
+  }
   return Response.json(await ask(session, turns, photo));
 }

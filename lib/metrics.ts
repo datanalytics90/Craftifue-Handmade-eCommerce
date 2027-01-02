@@ -1,4 +1,5 @@
 import { query } from './db';
+import { REMINDED_NOTE } from './orders';
 
 export const ratio = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
 
@@ -20,6 +21,8 @@ export async function metrics(days: number) {
       count(*) filter (where a)::int ai, count(*) filter (where a and b)::int "aiBought" from s`);
   const carts = await one<{ saved: number; recovered: number; reminded: number; value: number }>(`select count(*)::int saved, count(*) filter (where recovered)::int recovered,
     count(*) filter (where "remindCount" > 0)::int reminded, coalesce(sum(value) filter (where not recovered), 0)::float8 value from "AbandonedCart" where "updatedAt" >= ${since}`);
+  const reminders = (await query<{ orders: number; revenue: number }>(`select count(*)::int orders, coalesce(sum(total), 0)::float8 revenue from "Order" o
+    where ${live} and "createdAt" >= ${since} and exists (select 1 from "OrderEvent" e where e."orderId" = o.id and e.note = $2)`, [days, REMINDED_NOTE]))[0];
   const ai = await one<{ asked: number; answered: number; checked: number; correct: number }>(`select count(*)::int asked, count(*) filter (where answered)::int answered,
     count(correct)::int checked, count(*) filter (where correct)::int correct from "AiQuestion" where "createdAt" >= ${since}`);
   const support = await one<{ messages: number; handled: number; hours: number | null }>(`select count(*)::int messages, count("handledAt")::int handled,
@@ -29,5 +32,5 @@ export async function metrics(days: number) {
     left join (select "productId", count(*) filter (where type = 'product_view') views, count(*) filter (where type = 'add_to_cart') carts from "Event" where "createdAt" >= ${since} group by 1) e on e."productId" = p.id
     left join (select i."productId", sum(i.quantity) units, sum(i.price * i.quantity) revenue from "OrderItem" i join "Order" o on o.id = i."orderId" and o.${live} and o."createdAt" >= ${since} group by 1) s on s."productId" = p.id
     where e.views > 0 or e.carts > 0 or s.units > 0 order by revenue desc, views desc limit 20`, [days]);
-  return { orders, sessions, carts, ai, support, products };
+  return { orders, sessions, carts, reminders, ai, support, products };
 }

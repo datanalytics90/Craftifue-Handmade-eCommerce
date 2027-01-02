@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { query } from './db';
 import { tx } from './orders';
+import type { Perks } from './pricing';
 import { getSettings, type Settings } from './settings';
 
 const BONUS = { Silver: 0, Gold: 10, Platinum: 20 } as const;
@@ -8,6 +9,18 @@ export type Tier = keyof typeof BONUS;
 
 export const tierFor = (earned: number, s: Settings): Tier =>
   earned >= Number(s.platinumAt) ? 'Platinum' : earned >= Number(s.goldAt) ? 'Gold' : 'Silver';
+
+/** Checkout benefits of a signed-in member's tier. Both are off until the owner sets them. */
+export async function memberPerks(userId: string, s: Settings): Promise<Perks | null> {
+  if (s.loyaltyEnabled !== 'true') return null;
+  const { tier } = await account(userId);
+  return perksFor(tier, s);
+}
+export function perksFor(tier: Tier, s: Settings): Perks | null {
+  const percent = Number(tier === 'Platinum' ? s.platinumDiscount : tier === 'Gold' ? s.goldDiscount : 0) || 0;
+  const freeShipping = (tier === 'Platinum' ? s.platinumFreeShipping : tier === 'Gold' ? s.goldFreeShipping : '') === 'true';
+  return percent > 0 || freeShipping ? { tier, percent, freeShipping } : null;
+}
 
 /** Points for money spent on goods, with the member's tier bonus. */
 export const pointsFor = (spentPaise: number, tier: Tier, s: Settings) =>

@@ -5,6 +5,7 @@ import { find, type Item, type Pick } from './finder';
 import { askGemini, GEMINI_MODEL } from './gemini';
 import { askOpenAi, OPENAI_MODEL } from './openai';
 import { allow } from './limit';
+import { redact } from './tracking';
 import { formatINR } from './money';
 import { getSettings, type Settings } from './settings';
 
@@ -100,7 +101,9 @@ async function askAi(turns: Turn[], photo: Photo | null, items: { details: strin
 }
 
 /** AI when a key is set and today's limit allows it; otherwise the free finder. Every question is kept for the owner to review. */
-export async function ask(session: string, turns: Turn[], photo: Photo | null): Promise<Reply> {
+export async function ask(session: string, said: Turn[], photo: Photo | null): Promise<Reply> {
+  // Email addresses never reach an AI provider or the question log.
+  const turns = said.map((t) => ({ ...t, text: redact(t.text) }));
   const s = await getSettings();
   const items = await catalogueItems();
   const question = turns.at(-1)?.text ?? '';
