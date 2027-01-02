@@ -11,8 +11,14 @@ export const SETTING_FIELDS = [
   ['visualSearchEnabled', 'Photo search (true or false, needs an AI key)'], ['recommendationsEnabled', 'Personalised picks (true or false)'],
   ['cartReminderEnabled', 'Email cart reminders (true or false)'], ['cartReminderHours', 'Hours before the first cart reminder'],
   ['whatsappAutoEnabled', 'Send WhatsApp order updates automatically (true or false)'], ['whatsappTemplate', 'Approved WhatsApp template name'],
+  ['whatsappSupportEnabled', 'Answer WhatsApp messages automatically (true or false)'],
   ['loyaltyEnabled', 'Loyalty points (true or false)'], ['pointsPer100', 'Points earned per ₹100'], ['pointValuePaise', 'Value of one point in paise'], ['minRedeemPoints', 'Fewest points that can be redeemed'],
-  ['silverAt', 'Silver tier from (points earned)'], ['goldAt', 'Gold tier from'], ['platinumAt', 'Platinum tier from'],
+  ['silverAt', 'Iron tier (the first level) from (points earned)'], ['goldAt', 'Gold tier from'], ['platinumAt', 'Platinum tier from'],
+  ['goldDiscount', 'Gold member discount (percent, 0 = none)'], ['goldFreeShipping', 'Gold members ship free (true or false)'],
+  ['platinumDiscount', 'Platinum member discount (percent, 0 = none)'], ['platinumFreeShipping', 'Platinum members ship free (true or false)'],
+  ['spendDiscounts', 'Spend discounts as rupees:percent, such as 2000:5, 4000:10 (empty = none)'],
+  ['spendDiscountBasis', 'Spend discounts count the current order, or past delivered orders (order or past)'],
+  ['saleEarlyHours', 'Hours members get sale codes early (0 = off)'], ['saleEarlyTier', 'Early access starts at tier (Iron, Gold or Platinum)'],
   ['referralPoints', 'Referral points for both people'], ['birthdayPoints', 'Birthday points'],
 ] as const;
 
@@ -22,9 +28,9 @@ export const GA_ID = 'G-TMDMCRC1C7';
 /** Used until the owner saves a value. */
 export const SETTING_DEFAULTS: Record<string, string> = {
   aiAssistantEnabled: 'true', aiDailyLimit: '200', visualSearchEnabled: 'true', recommendationsEnabled: 'true',
-  cartReminderEnabled: 'false', cartReminderHours: '4', whatsappAutoEnabled: 'false', whatsappTemplate: 'order_update',
+  cartReminderEnabled: 'false', cartReminderHours: '4', whatsappAutoEnabled: 'false', whatsappTemplate: 'order_update', whatsappSupportEnabled: 'false',
   loyaltyEnabled: 'false', pointsPer100: '5', pointValuePaise: '50', minRedeemPoints: '100',
-  silverAt: '0', goldAt: '2000', platinumAt: '6000', referralPoints: '100', birthdayPoints: '100',
+  silverAt: '0', spendDiscounts: '2000:5, 4000:10', spendDiscountBasis: 'order', saleEarlyHours: '24', saleEarlyTier: 'Iron', goldAt: '2000', platinumAt: '6000', goldDiscount: '0', platinumDiscount: '0', goldFreeShipping: 'false', platinumFreeShipping: 'false', referralPoints: '100', birthdayPoints: '100',
 };
 
 export type Settings = Record<(typeof SETTING_FIELDS)[number][0], string>;

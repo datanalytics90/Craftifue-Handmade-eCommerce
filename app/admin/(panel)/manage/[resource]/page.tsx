@@ -11,15 +11,18 @@ type Row = Record<string, unknown> & { id: string };
 
 function Input({ f, row, coupon }: { f: Field; row?: Row; coupon: boolean }) {
   let v = row?.[f.name];
-  if (f.type === 'check') return <label className="check"><input type="checkbox" name={f.name} defaultChecked={row ? !!v : true} /> {f.label}</label>;
+  if (f.type === 'check') return <label className="check"><input type="checkbox" name={f.name} defaultChecked={row ? !!v : !f.off} /> {f.label}</label>;
   if (f.type === 'image') return <ImageField initial={String(v ?? '')} label={f.label} />;
   if (f.type === 'rupees') v = v == null || (v === 0 && f.name === 'fee') ? '' : Number(v) / 100;
   if (coupon && f.name === 'value' && row?.type === 'FLAT') v = Number(v) / 100;
+  // Stored as UTC, edited as Indian time.
+  if (f.type === 'datetime') v = v ? new Date((v as Date).getTime() + 19_800_000).toISOString().slice(0, 16) : '';
   const value = String(v ?? '');
   return (
     <label>{f.label}
       {f.type === 'textarea' ? <textarea name={f.name} defaultValue={value} rows={10} required={f.required} />
         : f.type === 'select' ? <select name={f.name} defaultValue={value || f.options![0]}>{f.options!.map((o) => <option key={o}>{o}</option>)}</select>
+        : f.type === 'datetime' ? <input type="datetime-local" name={f.name} defaultValue={value} />
         : <input name={f.name} defaultValue={value} required={f.required} inputMode={f.type === 'text' ? undefined : 'decimal'} />}
     </label>
   );

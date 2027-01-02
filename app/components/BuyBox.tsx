@@ -26,11 +26,12 @@ export default function BuyBox({ product }: { product: Product }) {
   const change = (n: number) => { setQuantity(Math.min(MAX_QTY, Math.max(1, n))); setMessage(''); };
   const soldOut = options.find((v) => v.id === choice)?.stock === 0;
   const takesText = !!product.custom && (product.custom.required !== false);
-  const add = () => {
+  const add = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (takesText && !note.trim()) return setMessage('note');
     const custom = [colour && `Colour: ${colour}`, design && `Design: ${design}`, note.trim() && (colour || design ? `Text: ${note.trim()}` : note.trim())].filter(Boolean).join('; ');
     update((c) => addLine(c, product.slug, qty, options.length > 1 ? choice : undefined, custom || undefined));
     track('add_to_cart', product.slug);
+    dispatchEvent(new CustomEvent('craftifue-added', { detail: e.currentTarget }));
     setMessage('added');
   };
   const chips = (title: string, items: string[], value: string, set: (v: string) => void) => items.length > 0 && (

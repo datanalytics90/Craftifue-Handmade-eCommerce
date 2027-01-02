@@ -26,7 +26,7 @@ const limited = async (name: string, max: number) => !(await allow(`${name}:${cl
 export async function getQuote(cart: CartLine[], coupon: string, pincode: string, pay: string): Promise<(Quote & { online: boolean }) | null> {
   if (!hasDb() || (await limited('quote', 200))) return null;
   const user = await currentCustomer();
-  return { ...(await quote(cart, { coupon: text(coupon, 40), pincode: text(pincode, 6), method: method(pay), email: user?.email })), online: razorpayReady() };
+  return { ...(await quote(cart, { coupon: text(coupon, 40), pincode: text(pincode, 6), method: method(pay), email: user?.email, userId: user?.id })), online: razorpayReady() };
 }
 
 /** Creates the Razorpay side of an order. Null when Razorpay cannot be reached. */

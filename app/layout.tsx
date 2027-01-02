@@ -14,6 +14,7 @@ import SiteAnalytics from './components/SiteAnalytics';
 import GoogleAnalytics from './components/GoogleAnalytics';
 import JsonLd from './components/JsonLd';
 import Assistant from './components/Assistant';
+import Motion from './components/Motion';
 import { CompareBar } from './components/Extras';
 import { siteUrl } from '@/lib/mail';
 import { photos } from '@/lib/photos';
@@ -38,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {announcement && <Chrome><p className="announce">{announcement}</p></Chrome>}
         <CatalogProvider products={await getCatalog()}>
           {children}
-          <Chrome><CompareBar /><Assistant /></Chrome>
+          <Chrome><CompareBar /><Assistant /><Motion /></Chrome>
         </CatalogProvider>
         <Chrome><Footer /></Chrome>
         <SiteAnalytics />

@@ -1,13 +1,69 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { query } from './db';
+import { formatINR } from './money';
 import { tx } from './orders';
+import type { Perks } from './pricing';
 import { getSettings, type Settings } from './settings';
 
-const BONUS = { Silver: 0, Gold: 10, Platinum: 20 } as const;
+const BONUS = { Iron: 0, Gold: 10, Platinum: 20 } as const;
+const RANK = { Iron: 0, Gold: 1, Platinum: 2 } as const;
 export type Tier = keyof typeof BONUS;
 
 export const tierFor = (earned: number, s: Settings): Tier =>
-  earned >= Number(s.platinumAt) ? 'Platinum' : earned >= Number(s.goldAt) ? 'Gold' : 'Silver';
+  earned >= Number(s.platinumAt) ? 'Platinum' : earned >= Number(s.goldAt) ? 'Gold' : 'Iron';
+
+export function perksFor(tier: Tier, s: Settings): Perks | null {
+  const percent = Number(tier === 'Platinum' ? s.platinumDiscount : tier === 'Gold' ? s.goldDiscount : 0) || 0;
+  const freeShipping = (tier === 'Platinum' ? s.platinumFreeShipping : tier === 'Gold' ? s.goldFreeShipping : '') === 'true';
+  return percent > 0 || freeShipping ? { label: `${tier} member discount`, percent, freeShipping } : null;
+}
+
+export type Slab = { from: number; percent: number };
+/** Reads "2000:5, 4000:10" (rupees : percent) as paise, smallest first. */
+export const spendSlabs = (text: string): Slab[] => text.split(',').flatMap((part) => {
+  const m = part.trim().match(/^(\d{1,7})\s*:\s*(\d{1,2})$/);
+  return m ? [{ from: Number(m[1]) * 100, percent: Number(m[2]) }] : [];
+}).sort((a, b) => a.from - b.from);
+
+/** The larger of the spend discount and the tier discount applies; they are never added together. */
+export function bestPerks(amount: number, tier: Perks | null, s: Settings): Perks | null {
+  const slab = spendSlabs(s.spendDiscounts).filter((x) => amount >= x.from).at(-1);
+  if (!slab || slab.percent <= (tier?.percent ?? 0)) return tier;
+  const label = s.spendDiscountBasis === 'past' ? `Loyal customer discount (${slab.percent}%)` : `${formatINR(slab.from)}+ order discount (${slab.percent}%)`;
+  return { label, percent: slab.percent, freeShipping: !!tier?.freeShipping };
+}
+
+/** Checkout benefits for this order. Guests get the order-value discount too. */
+export async function checkoutPerks(userId: string | null | undefined, subtotal: number, s: Settings): Promise<{ perks: Perks | null; nudge: string }> {
+  const byPast = s.spendDiscountBasis === 'past';
+  const tier = userId && s.loyaltyEnabled === 'true' ? perksFor((await account(userId)).tier, s) : null;
+  let amount = subtotal;
+  if (byPast) {
+    const [row] = userId ? await query<{ spent: number }>(`select coalesce(sum(subtotal - discount), 0)::float8 spent from "Order" where "userId" = $1 and status = 'DELIVERED'`, [userId]) : [];
+    amount = row?.spent ?? 0;
+  }
+  const perks = bestPerks(amount, tier, s);
+  const next = byPast ? undefined : spendSlabs(s.spendDiscounts).find((x) => x.from > subtotal && x.percent > (perks?.percent ?? 0));
+  return { perks, nudge: next && subtotal > 0 ? `Add ${formatINR(next.from - subtotal)} more to get ${next.percent}% off.` : '' };
+}
+
+/** How many hours before everyone else this shopper may use a sale code. */
+export async function earlyHours(userId: string | null | undefined, s: Settings): Promise<number> {
+  const hours = Math.min(Number(s.saleEarlyHours) || 0, 720);
+  if (!userId || !hours) return 0;
+  const { tier } = await account(userId);
+  return RANK[tier] >= (RANK[s.saleEarlyTier as Tier] ?? 0) ? hours : 0;
+}
+
+/** Sale codes this shopper can use now that are not yet open to everyone. */
+export async function earlySales(userId: string) {
+  const hours = await earlyHours(userId, await getSettings());
+  if (!hours) return [];
+  return query<{ code: string; description: string; startsAt: Date }>(`select code, description, "startsAt" from "Coupon"
+    where active and "showOnSite" and "ownerEmail" is null and "startsAt" > (now() at time zone 'utc')
+      and "startsAt" <= (now() at time zone 'utc') + make_interval(hours => $1) and ("endsAt" is null or "endsAt" > (now() at time zone 'utc'))
+    order by "startsAt" limit 10`, [hours]);
+}
 
 /** Points for money spent on goods, with the member's tier bonus. */
 export const pointsFor = (spentPaise: number, tier: Tier, s: Settings) =>
