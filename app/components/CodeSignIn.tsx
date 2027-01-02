@@ -1,4 +1,5 @@
 'use client';
+import { EMAIL } from '@/lib/fields';
 import { useActionState } from 'react';
 import { codeSignIn } from '../account-actions';
 
@@ -9,7 +10,7 @@ export default function CodeSignIn() {
     <details className="code-signin" open={!!(email || state.error) || undefined}>
       <summary>Email me a sign-in code</summary>
       <form action={action} className="form">
-        <label className="field wide">Email<input name="email" type="email" required autoComplete="email" defaultValue={email} readOnly={!!email} /></label>
+        <label className="field wide">Email<input name="email" type="email" {...EMAIL} autoComplete="email" defaultValue={email} readOnly={!!email} /></label>
         {email && <label className="field wide">6-digit code<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required autoFocus /></label>}
         {state.done && <p className="wide" role="status">{state.done}</p>}
         {state.error && <p className="wide error" role="alert">{state.error}</p>}
