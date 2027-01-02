@@ -7,6 +7,7 @@ export const SETTING_FIELDS = [
   ['announcement', 'Announcement bar (empty to hide)'], ['supportEmail', 'Support email'], ['supportPhone', 'Support phone'], ['whatsapp', 'WhatsApp number'], ['instagram', 'Instagram address'],
   ['businessName', 'Business name'], ['businessAddress', 'Business address'], ['businessState', 'Business state'], ['gstin', 'GSTIN'],
   ['gaId', 'Google Analytics 4 measurement ID (empty = G-TMDMCRC1C7, off to turn it off)'],
+  ['shiprocketPickup', 'Shiprocket pickup location name (as written in Shiprocket)'],
   ['aiAssistantEnabled', 'Shopping assistant on the store (true or false)'], ['aiModel', 'AI model (empty = automatic: Gemini, then ChatGPT, then Claude, by saved key)'], ['aiDailyLimit', 'AI answers per day before the free finder takes over'],
   ['visualSearchEnabled', 'Photo search (true or false, needs an AI key)'], ['recommendationsEnabled', 'Personalised picks (true or false)'],
   ['cartReminderEnabled', 'Email cart reminders (true or false)'], ['cartReminderHours', 'Hours before the first cart reminder'],
@@ -27,7 +28,7 @@ export const GA_ID = 'G-TMDMCRC1C7';
 
 /** Used until the owner saves a value. */
 export const SETTING_DEFAULTS: Record<string, string> = {
-  aiAssistantEnabled: 'true', aiDailyLimit: '200', visualSearchEnabled: 'true', recommendationsEnabled: 'true',
+  shiprocketPickup: 'Primary', aiAssistantEnabled: 'true', aiDailyLimit: '200', visualSearchEnabled: 'true', recommendationsEnabled: 'true',
   cartReminderEnabled: 'false', cartReminderHours: '4', whatsappAutoEnabled: 'false', whatsappTemplate: 'order_update', whatsappSupportEnabled: 'false',
   loyaltyEnabled: 'false', pointsPer100: '5', pointValuePaise: '50', minRedeemPoints: '100',
   silverAt: '0', spendDiscounts: '2000:5, 4000:10', spendDiscountBasis: 'order', saleEarlyHours: '24', saleEarlyTier: 'Iron', goldAt: '2000', platinumAt: '6000', goldDiscount: '0', platinumDiscount: '0', goldFreeShipping: 'false', platinumFreeShipping: 'false', referralPoints: '100', birthdayPoints: '100',

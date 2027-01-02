@@ -56,3 +56,11 @@ CREATE UNIQUE INDEX "ContentPage_slug_key" ON "ContentPage" USING btree (slug);
 CREATE UNIQUE INDEX "Subscriber_email_key" ON "Subscriber" USING btree (email);
 CREATE UNIQUE INDEX "AbandonedCart_email_key" ON "AbandonedCart" USING btree (email);
 CREATE UNIQUE INDEX "User_mobile_key" ON "User" USING btree (mobile);
+-- Courier booking made for an order. Additive: no existing table or row changes.
+-- Roll back with: drop table "Shipment";
+create table if not exists "Shipment" (
+  "orderId" text primary key references "Order"(id) on delete cascade,
+  "srOrderId" text,
+  "shipmentId" text,
+  "createdAt" timestamp not null default (now() at time zone 'utc')
+);
