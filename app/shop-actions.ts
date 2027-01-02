@@ -114,14 +114,6 @@ export async function cancelOrder(token: string): Promise<string> {
   return '';
 }
 
-export async function trackOrder(_: string, form: FormData): Promise<string> {
-  if (!hasDb()) return 'Tracking is not available right now.';
-  if (await limited('track', 20)) return 'Too many tries. Wait 15 minutes.';
-  const [o] = await query<{ accessToken: string }>('select "accessToken" from "Order" where upper(number) = upper($1) and lower(email) = lower($2)', [text(form.get('number'), 30), text(form.get('email'))]);
-  if (!o) return 'No order matches that number and email.';
-  redirect(`/order/${o.accessToken}`);
-}
-
 export async function submitReview(slug: string, _: string, form: FormData): Promise<string> {
   const user = await currentCustomer();
   if (!user) return 'Sign in to write a review.';

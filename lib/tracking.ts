@@ -25,7 +25,7 @@ const STATUS: Record<string, string> = {
 };
 export type OrderLine = { number: string; status: string; courier: string; trackingNumber: string; accessToken: string };
 export const describeOrder = (o: OrderLine) =>
-  `Order ${o.number} ${STATUS[o.status] ?? 'is in progress'}.${o.status === 'SHIPPED' && o.trackingNumber ? ` ${o.courier} tracking number: ${o.trackingNumber}.` : ''}`;
+  `Order ${o.number} ${STATUS[o.status] ?? 'is in progress'}.${(o.status === 'PACKED' || o.status === 'SHIPPED') && o.trackingNumber ? ` ${o.courier} tracking number: ${o.trackingNumber}.` : ''}`;
 
 const FIELDS = 'number, status::text status, courier, "trackingNumber", "accessToken"';
 export type TrackReply = { answer: string; picks: []; handover: boolean; mode: 'finder'; links: { href: string; label: string }[] };

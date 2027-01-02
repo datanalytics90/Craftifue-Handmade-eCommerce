@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { orderPayload, parseParcel, statusFor, tokenOk } from '../lib/shiprocket';
 
-const order = { id: 'o', number: 'CF2701-100000', email: 'a@b.co', status: 'CONFIRMED', paymentStatus: 'PENDING', paymentMethod: 'COD', trackingNumber: '', createdAt: new Date('2027-01-02T20:00:00Z'),
+const order = { id: 'o', number: 'CF2701-100000', email: 'a@b.co', status: 'CONFIRMED', paymentStatus: 'PENDING', paymentMethod: 'COD', accessToken: 't', trackingNumber: '', createdAt: new Date('2027-01-02T20:00:00Z'),
   shipping: { name: 'Asha', phone: '+91 98765 43210', line1: '1 Lake Road', line2: '', landmark: 'Park', city: 'Kolkata', state: 'West Bengal', pincode: '700001' },
   subtotal: 109800, discount: 10980, shippingFee: 7900, codFee: 3900, tax: 15000, taxInclusive: true, total: 110620 };
 const item = { name: 'Kit', variantName: 'Standard', sku: 'K1', quantity: 1, price: 54900, hsn: '' };

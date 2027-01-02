@@ -9,7 +9,7 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const products = await getCatalog();
-  const paths = ['/', '/shop', '/collections', '/custom-orders', '/contact', '/track-an-order',
+  const paths = ['/', '/shop', '/collections', '/custom-orders', '/contact',
     '/all-products', '/bestsellers', '/new-arrivals', '/diy-kits', '/bases-and-blanks',
     ...Object.keys(infoPages).map((p) => `/${p}`),
     ...collections.map((c) => `/collections/${c.slug}`),
