@@ -1,7 +1,8 @@
 import { hasDb, query } from './db';
+import { WHATSAPP_ON } from './features';
 
 /** Values the owner edits in admin > Settings. Money is stored there in rupees. */
-export const SETTING_FIELDS = [
+const ALL_FIELDS = [
   ['ordersEnabled', 'Accept orders (true or false)'], ['codEnabled', 'Cash on delivery (true or false)'], ['codFee', 'COD fee (₹)'], ['codMaxOrder', 'Largest COD order (₹, 0 = no limit)'],
   ['shippingFee', 'Shipping fee (₹)'], ['freeShippingAt', 'Free shipping from (₹, 0 = never)'], ['taxInclusive', 'Prices include GST (true or false)'],
   ['announcement', 'Announcement bar (empty to hide)'], ['supportEmail', 'Support email'], ['supportPhone', 'Support phone'], ['whatsapp', 'WhatsApp number'], ['instagram', 'Instagram address'],
@@ -22,6 +23,8 @@ export const SETTING_FIELDS = [
   ['saleEarlyHours', 'Hours members get sale codes early (0 = off)'], ['saleEarlyTier', 'Early access starts at tier (Iron, Gold or Platinum)'],
   ['referralPoints', 'Referral points for both people'], ['birthdayPoints', 'Birthday points'],
 ] as const;
+// Hidden fields keep their saved values, ready for when WhatsApp is switched back on.
+export const SETTING_FIELDS = ALL_FIELDS.filter(([key]) => WHATSAPP_ON || !key.startsWith('whatsapp'));
 
 /** The store's Google Analytics 4 property. */
 export const GA_ID = 'G-TMDMCRC1C7';
@@ -34,11 +37,11 @@ export const SETTING_DEFAULTS: Record<string, string> = {
   silverAt: '0', spendDiscounts: '2000:5, 4000:10', spendDiscountBasis: 'order', saleEarlyHours: '24', saleEarlyTier: 'Iron', goldAt: '2000', platinumAt: '6000', goldDiscount: '0', platinumDiscount: '0', goldFreeShipping: 'false', platinumFreeShipping: 'false', referralPoints: '100', birthdayPoints: '100',
 };
 
-export type Settings = Record<(typeof SETTING_FIELDS)[number][0], string>;
+export type Settings = Record<(typeof ALL_FIELDS)[number][0], string>;
 
 export async function getSettings(): Promise<Settings> {
   const rows = hasDb() ? await query<{ key: string; value: string }>('select key, value from "Setting"') : [];
-  const all = { ...Object.fromEntries(SETTING_FIELDS.map(([k]) => [k, SETTING_DEFAULTS[k] ?? ''])), ...Object.fromEntries(rows.map((r) => [r.key, r.value])) } as Settings;
+  const all = { ...Object.fromEntries(ALL_FIELDS.map(([k]) => [k, SETTING_DEFAULTS[k] ?? ''])), ...Object.fromEntries(rows.map((r) => [r.key, r.value])) } as Settings;
   // An empty saved box means the store's own property; "off" is not a valid ID, so nothing loads.
   return { ...all, gaId: all.gaId || GA_ID };
 }

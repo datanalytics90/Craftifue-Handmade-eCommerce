@@ -1,10 +1,11 @@
+import { WHATSAPP_ON } from './features';
 import { randomUUID } from 'node:crypto';
 import { query } from './db';
 import { formatINR } from './money';
 import { getSettings } from './settings';
 import { siteUrl } from './mail';
 
-export const whatsappReady = () => !!(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID);
+export const whatsappReady = () => WHATSAPP_ON && !!(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID);
 
 const WORDS: Record<string, string> = { CONFIRMED: 'is confirmed', PACKED: 'is packed', SHIPPED: 'has been dispatched', DELIVERED: 'has been delivered', CANCELLED: 'has been cancelled' };
 /** Indian mobile numbers in the international form WhatsApp needs. */

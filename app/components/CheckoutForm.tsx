@@ -1,4 +1,5 @@
 'use client';
+import { WHATSAPP_ON } from '@/lib/features';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { formatINR } from '@/lib/money';
@@ -67,7 +68,7 @@ export default function CheckoutForm({ email: saved, address }: { email: string;
             <input required={required} autoComplete={auto} inputMode={name === 'pincode' || name === 'phone' ? 'numeric' : undefined} value={form[name] ?? ''} onChange={(e) => setForm({ ...form, [name]: e.target.value })} />
           </label>
         ))}
-        <label className="choice"><input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} /> Send me order updates on WhatsApp</label>
+        {WHATSAPP_ON && <label className="choice"><input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} /> Send me order updates on WhatsApp</label>}
         <h2>Payment</h2>
         {q.online && <label className="choice"><input type="radio" name="method" checked={method === 'RAZORPAY'} onChange={() => setMethod('RAZORPAY')} /> UPI, card, net banking or wallet</label>}
         {q.codOk && <label className="choice"><input type="radio" name="method" checked={method === 'COD'} onChange={() => setMethod('COD')} /> Cash on delivery</label>}

@@ -1,3 +1,4 @@
+import { WHATSAPP_ON } from '@/lib/features';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ORDER_STATUSES } from '@/lib/admin';
@@ -37,11 +38,13 @@ export default async function Order({ params }: { params: Promise<{ id: string }
       )}
       <p>Cancelling or returning puts the stock back. It does not refund money: refund paid orders in the Razorpay dashboard.</p>
       {!closed && o.paymentMethod === 'COD' && o.paymentStatus !== 'PAID' && <form action={markPaidByHand}><input type="hidden" name="id" value={o.id} /><button className="pill pill-ink small">Mark cash received</button></form>}
-      <h2>WhatsApp</h2>
-      <p>{o.whatsappOptIn ? 'The shopper asked for updates on WhatsApp.' : 'The shopper did not ask for WhatsApp updates.'}</p>
-      {o.whatsappOptIn && <p><a className="pill pill-ink small" target="_blank" rel="noreferrer"
-        href={`https://wa.me/${waNumber(o.shipping.phone)}?text=${encodeURIComponent(orderMessage({ ...o, name: o.shipping.name }))}`}>Send this update on WhatsApp</a></p>}
-      {sent.map((w) => <p key={w.id}>Automatic {w.kind.toLowerCase()} message: {w.status}{w.error && `, ${w.error}`}</p>)}
+      {WHATSAPP_ON && <>
+        <h2>WhatsApp</h2>
+        <p>{o.whatsappOptIn ? 'The shopper asked for updates on WhatsApp.' : 'The shopper did not ask for WhatsApp updates.'}</p>
+        {o.whatsappOptIn && <p><a className="pill pill-ink small" target="_blank" rel="noreferrer"
+          href={`https://wa.me/${waNumber(o.shipping.phone)}?text=${encodeURIComponent(orderMessage({ ...o, name: o.shipping.name }))}`}>Send this update on WhatsApp</a></p>}
+        {sent.map((w) => <p key={w.id}>Automatic {w.kind.toLowerCase()} message: {w.status}{w.error && `, ${w.error}`}</p>)}
+      </>}
       <h2>Dispatch</h2>
       {['CONFIRMED', 'PROCESSING', 'PACKED'].includes(o.status) && !o.trackingNumber && (shiprocketReady() ? <BookCourier id={o.id} />
         : <p>Shiprocket is not connected. Add SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD in Vercel, or type the courier details below.</p>)}
