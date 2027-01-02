@@ -6,7 +6,7 @@ export default function CodeSignIn() {
   const [state, action, busy] = useActionState(codeSignIn, {});
   const email = state.email;
   return (
-    <details className="code-signin" open={!!email || undefined}>
+    <details className="code-signin" open={!!(email || state.error) || undefined}>
       <summary>Email me a sign-in code</summary>
       <form action={action} className="form">
         <label className="field wide">Email<input name="email" type="email" required autoComplete="email" defaultValue={email} readOnly={!!email} /></label>

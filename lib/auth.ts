@@ -82,12 +82,35 @@ export async function signInVerified(email: string, name = ''): Promise<'ok' | '
   if (user.role !== 'CUSTOMER') return 'staff';
   if (user.blocked) return 'blocked';
   if (!user.verified) {
-    await query(`update "User" set "passwordHash" = '', "emailVerifiedAt" = (now() at time zone 'utc') where id = $1`, [user.id]);
+    await query(`update "User" set "passwordHash" = '', mobile = null, "emailVerifiedAt" = (now() at time zone 'utc') where id = $1`, [user.id]);
     await query('delete from "Session" where "userId" = $1', [user.id]);
     await query('delete from "PasswordReset" where "userId" = $1', [user.id]);
   }
   await customerSession(user.id);
   return created ? 'new' : 'ok';
+}
+
+export async function signInByMobile(mobile: string): Promise<'ok' | 'none' | 'staff' | 'blocked'> {
+  const [user] = await query<{ id: string; role: string; blocked: boolean }>('select id, role::text role, blocked from "User" where mobile = $1', [mobile]);
+  if (!user) return 'none';
+  if (user.role !== 'CUSTOMER') return 'staff';
+  if (user.blocked) return 'blocked';
+  await customerSession(user.id);
+  return 'ok';
+}
+
+/** A new account for a proved mobile number. The email is not proved, so it is not marked as such. False if either is taken. */
+export async function createByMobile(name: string, email: string, mobile: string): Promise<boolean> {
+  const [row] = await query<{ id: string }>(`insert into "User" (id, email, name, "passwordHash", mobile)
+    select gen_random_uuid()::text, $1, $2, '', $3 where not exists (select 1 from "User" where lower(email) = $1 or mobile = $3)
+    on conflict do nothing returning id`, [email, name, mobile]);
+  if (row) await customerSession(row.id);
+  return !!row;
+}
+
+/** False when another account has the number. */
+export async function linkMobile(userId: string, mobile: string): Promise<boolean> {
+  return (await query('update "User" set mobile = $2 where id = $1 and not exists (select 1 from "User" where mobile = $2 and id <> $1) returning id', [userId, mobile])).length > 0;
 }
 
 export async function currentCustomer(): Promise<{ id: string; name: string; email: string } | null> {
