@@ -43,7 +43,7 @@ Run `db/migrations/001-advanced-features.sql` on the database **before** deployi
 
 | Feature | Where to manage it | Needs in Vercel |
 | --- | --- | --- |
-| Shopping assistant and product questions | `/admin/assistant`, Settings | `GEMINI_API_KEY`, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` for AI answers (with several saved, the model setting picks; empty means Gemini, then OpenAI, then Claude); without any a free keyword finder answers |
+| Shopping assistant and product questions | `/admin/assistant`, Settings | `GEMINI_API_KEY`, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` for AI answers (with several saved, the model setting picks; empty means Gemini, then OpenAI, then Claude; `GEMINI_API_TOKEN` and `CHATGPT_API_TOKEN` work too); without any a free keyword finder answers |
 | Photo search | Settings | `GEMINI_API_KEY`, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` |
 | Comparison, personal picks, bundles, personalisation | Product form, Settings | none |
 | Loyalty, referrals, birthdays (off by default) | `/admin/rewards`, Settings | `CRON_SECRET` for birthdays |

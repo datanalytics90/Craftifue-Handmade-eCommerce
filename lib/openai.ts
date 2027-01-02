@@ -16,7 +16,7 @@ export async function askOpenAi<T>({ model, system, schema, turns, photo }: Inpu
     : { role: t.role, content: t.text }));
   const res = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST', signal: AbortSignal.timeout(25_000),
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENAI_API_KEY || process.env.CHATGPT_API_TOKEN}` },
     body: JSON.stringify({
       model, instructions: system, input, max_output_tokens: 4000, store: false,
       text: { format: { type: 'json_schema', name: 'reply', strict: true, schema } },

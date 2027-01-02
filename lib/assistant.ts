@@ -13,17 +13,18 @@ export type Turn = { role: 'user' | 'assistant'; text: string };
 export type Photo = { data: string; type: 'image/jpeg' | 'image/png' | 'image/webp' };
 
 const PROVIDERS = [
-  { provider: 'gemini', key: 'GEMINI_API_KEY', model: GEMINI_MODEL, names: /^gemini/ },
-  { provider: 'openai', key: 'OPENAI_API_KEY', model: OPENAI_MODEL, names: /^(gpt|chatgpt|o\d)/ },
-  { provider: 'claude', key: 'ANTHROPIC_API_KEY', model: 'claude-opus-5-6', names: /^claude/ },
+  { provider: 'gemini', keys: ['GEMINI_API_KEY', 'GEMINI_API_TOKEN'], model: GEMINI_MODEL, names: /^gemini/ },
+  { provider: 'openai', keys: ['OPENAI_API_KEY', 'CHATGPT_API_TOKEN'], model: OPENAI_MODEL, names: /^(gpt|chatgpt|o\d)/ },
+  { provider: 'claude', keys: ['ANTHROPIC_API_KEY'], model: 'claude-opus-5-6', names: /^claude/ },
 ] as const;
 
-export const aiReady = () => PROVIDERS.some((p) => process.env[p.key]);
+const hasKey = (p: { keys: readonly string[] }) => p.keys.some((k) => process.env[k]);
+export const aiReady = () => PROVIDERS.some(hasKey);
 
 /** Which service answers: the one the model setting names if its key is saved, otherwise the first with a key, in the order above. */
 export function aiChoice(setting: string): { provider: 'gemini' | 'openai' | 'claude'; model: string } {
   const wanted = setting.trim();
-  const saved = PROVIDERS.filter((p) => process.env[p.key]);
+  const saved = PROVIDERS.filter(hasKey);
   const named = saved.find((p) => p.names.test(wanted));
   if (named) return { provider: named.provider, model: wanted };
   const first = saved[0] ?? PROVIDERS[2];

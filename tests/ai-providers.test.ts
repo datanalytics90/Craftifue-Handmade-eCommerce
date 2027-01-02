@@ -41,6 +41,13 @@ describe('gemini', () => {
 });
 
 describe('openai', () => {
+  it('also accepts the key names saved in Vercel', () => {
+    vi.stubEnv('GEMINI_API_KEY', ''); vi.stubEnv('OPENAI_API_KEY', ''); vi.stubEnv('ANTHROPIC_API_KEY', '');
+    vi.stubEnv('CHATGPT_API_TOKEN', 'c');
+    expect(aiChoice('').provider).toBe('openai');
+    vi.stubEnv('GEMINI_API_TOKEN', 'g');
+    expect(aiChoice('').provider).toBe('gemini');
+  });
   const done = (status: string, text: string) => Response.json({ status, output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text }] }] });
   it('sends the key in a header and does not ask OpenAI to store the chat', async () => {
     vi.stubEnv('OPENAI_API_KEY', 'test-key');

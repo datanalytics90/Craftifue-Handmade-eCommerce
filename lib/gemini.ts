@@ -15,7 +15,7 @@ export async function askGemini<T>({ model, system, schema, turns, photo }: Inpu
   });
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST', signal: AbortSignal.timeout(25_000),
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY! },
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': (process.env.GEMINI_API_KEY || process.env.GEMINI_API_TOKEN)! },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] }, contents,
       generationConfig: { maxOutputTokens: 4000, responseMimeType: 'application/json', responseJsonSchema: schema, thinkingConfig: { thinkingLevel: 'LOW' } },
