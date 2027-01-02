@@ -1,11 +1,10 @@
-import { WHATSAPP_ON } from './features';
 import { randomUUID } from 'node:crypto';
 import { query } from './db';
 import { formatINR } from './money';
 import { getSettings } from './settings';
 import { siteUrl } from './mail';
 
-export const whatsappReady = () => WHATSAPP_ON && !!(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID);
+export const whatsappReady = () => !!(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID);
 
 const WORDS: Record<string, string> = { CONFIRMED: 'is confirmed', PACKED: 'is packed', SHIPPED: 'has been dispatched', DELIVERED: 'has been delivered', CANCELLED: 'has been cancelled' };
 /** Indian mobile numbers in the international form WhatsApp needs. */
@@ -17,7 +16,7 @@ export const orderMessage = (o: { number: string; status: string; total: number;
 /** Sends an approved template through the WhatsApp Cloud API. Only to shoppers who opted in, once per order and status. */
 export async function sendOrderUpdate(orderId: string): Promise<void> {
   const s = await getSettings();
-  if (!whatsappReady() || s.whatsappAutoEnabled !== 'true') return;
+  if (!whatsappReady() || s.whatsappEnabled !== 'true' || s.whatsappAutoEnabled !== 'true') return;
   const [o] = await query<{ number: string; status: string; phone: string; total: number; accessToken: string; name: string; whatsappOptIn: boolean }>(
     `select number, status::text status, phone, total, "accessToken", shipping->>'name' name, "whatsappOptIn" from "Order" where id = $1`, [orderId]);
   if (!o?.whatsappOptIn || !WORDS[o.status]) return;

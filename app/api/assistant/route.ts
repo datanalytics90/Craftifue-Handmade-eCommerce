@@ -1,4 +1,3 @@
-import { WHATSAPP_ON } from '@/lib/features';
 import { headers } from 'next/headers';
 import { aiReady, ask, type Photo, type Turn } from '@/lib/assistant';
 import { currentCustomer } from '@/lib/auth';
@@ -16,7 +15,7 @@ export async function GET() {
   const on = hasDb() && s.aiAssistantEnabled === 'true';
   return Response.json({
     assistant: on, photo: on && aiReady() && s.visualSearchEnabled === 'true',
-    picks: s.recommendationsEnabled === 'true', whatsapp: WHATSAPP_ON ? s.whatsapp : '',
+    picks: s.recommendationsEnabled === 'true', whatsapp: s.whatsappEnabled === 'true' ? s.whatsapp : '',
   }, { headers: { 'cache-control': 'public, max-age=60' } });
 }
 

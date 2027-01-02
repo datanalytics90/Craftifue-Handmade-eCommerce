@@ -13,7 +13,7 @@ import { orderPoints } from '@/lib/loyalty';
 import { sendCartReminders } from '@/lib/reminders';
 import { sendOrderUpdate } from '@/lib/whatsapp';
 import { parseResource, resources } from '@/lib/resources';
-import { SETTING_FIELDS } from '@/lib/settings';
+import { isSwitch, SETTING_FIELDS } from '@/lib/settings';
 import { requireAdmin, signIn, signOut } from '@/lib/auth';
 import { hasDb, query } from '@/lib/db';
 import { allow, clientIp } from '@/lib/limit';
@@ -122,7 +122,7 @@ export async function saveSettings(_: string, form: FormData): Promise<string> {
   const values = SETTING_FIELDS.map(([key]) => [key, text(form, key).trim().slice(0, 500)] as const);
   for (const [key, value] of values) {
     if (['codFee', 'codMaxOrder', 'shippingFee', 'freeShippingAt'].includes(key) && !/^\d{1,6}$/.test(value)) return `${key} must be a whole number of rupees.`;
-    if ((/Enabled$/.test(key) || key === 'taxInclusive') && value !== 'true' && value !== 'false') return `${key} must be true or false.`;
+    if (isSwitch(key) && value !== 'true' && value !== 'false') return `${key} must be true or false.`;
     if (['aiDailyLimit', 'cartReminderHours', 'pointsPer100', 'pointValuePaise', 'minRedeemPoints', 'silverAt', 'saleEarlyHours', 'goldAt', 'platinumAt', 'referralPoints', 'birthdayPoints'].includes(key) && !/^\d{1,7}$/.test(value)) return `${key} must be a whole number.`;
     if (key === 'spendDiscounts' && value && spendSlabs(value).length !== value.split(',').length) return 'Write spend discounts like 2000:5, 4000:10.';
     if (key === 'spendDiscountBasis' && value !== 'order' && value !== 'past') return 'Spend discounts count order or past.';

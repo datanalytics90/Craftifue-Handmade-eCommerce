@@ -1,5 +1,4 @@
 'use client';
-import { WHATSAPP_ON } from '@/lib/features';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { formatINR } from '@/lib/money';
@@ -14,7 +13,7 @@ const FIELDS: [keyof Shipping, string, string, boolean][] = [
   ['landmark', 'Landmark (optional)', 'off', false], ['city', 'City', 'address-level2', true], ['state', 'State', 'address-level1', true], ['pincode', 'Pincode', 'postal-code', true],
 ];
 
-export default function CheckoutForm({ email: saved, address }: { email: string; address: Partial<Shipping> }) {
+export default function CheckoutForm({ email: saved, address, whatsappOn }: { email: string; address: Partial<Shipping>; whatsappOn: boolean }) {
   const { cart, ready, update } = useCart();
   const [form, setForm] = useState<Record<string, string>>({ email: saved, ...(address as Record<string, string>) });
   const [coupon, setCoupon] = useState('');
@@ -68,7 +67,7 @@ export default function CheckoutForm({ email: saved, address }: { email: string;
             <input required={required} autoComplete={auto} inputMode={name === 'pincode' || name === 'phone' ? 'numeric' : undefined} value={form[name] ?? ''} onChange={(e) => setForm({ ...form, [name]: e.target.value })} />
           </label>
         ))}
-        {WHATSAPP_ON && <label className="choice"><input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} /> Send me order updates on WhatsApp</label>}
+        {whatsappOn && <label className="choice"><input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} /> Send me order updates on WhatsApp</label>}
         <h2>Payment</h2>
         {q.online && <label className="choice"><input type="radio" name="method" checked={method === 'RAZORPAY'} onChange={() => setMethod('RAZORPAY')} /> UPI, card, net banking or wallet</label>}
         {q.codOk && <label className="choice"><input type="radio" name="method" checked={method === 'COD'} onChange={() => setMethod('COD')} /> Cash on delivery</label>}

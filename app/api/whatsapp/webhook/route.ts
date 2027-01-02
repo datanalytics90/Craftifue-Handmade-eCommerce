@@ -1,4 +1,3 @@
-import { WHATSAPP_ON } from '@/lib/features';
 import { after } from 'next/server';
 import { hasDb } from '@/lib/db';
 import { handleMessage, incoming, signatureOk } from '@/lib/whatsapp-support';
@@ -7,7 +6,6 @@ export const maxDuration = 60;
 
 /** Meta calls this once to confirm the address belongs to us. */
 export async function GET(req: Request) {
-  if (!WHATSAPP_ON) return new Response('Not found', { status: 404 });
   const q = new URL(req.url).searchParams;
   const token = process.env.WHATSAPP_VERIFY_TOKEN;
   if (token && q.get('hub.mode') === 'subscribe' && q.get('hub.verify_token') === token) return new Response(q.get('hub.challenge') ?? '');
@@ -15,7 +13,6 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (!WHATSAPP_ON) return new Response('Not found', { status: 404 });
   const body = await req.text();
   if (!hasDb() || !signatureOk(body, req.headers.get('x-hub-signature-256') ?? '')) return new Response('Rejected', { status: 401 });
   let payload: unknown;

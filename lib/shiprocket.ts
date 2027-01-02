@@ -65,6 +65,7 @@ async function call(path: string, token: string, body: unknown): Promise<any> {
 export async function bookCourier(orderId: string, parcel: Parcel): Promise<string> {
   if (!shiprocketReady()) return 'Add SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD in Vercel first.';
   const s = await getSettings();
+  if (s.shiprocketEnabled === 'false') return 'Shiprocket booking is switched off in Settings.';
   const [o] = await query<Order>('select *, status::text status, "paymentStatus"::text "paymentStatus", "paymentMethod"::text "paymentMethod" from "Order" where id = $1', [orderId]);
   if (!o || !['CONFIRMED', 'PROCESSING', 'PACKED'].includes(o.status)) return 'Only confirmed orders that have not been dispatched can be sent.';
   if (o.trackingNumber) return 'This order already has a tracking number.';

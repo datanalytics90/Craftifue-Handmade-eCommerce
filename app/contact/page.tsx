@@ -1,4 +1,3 @@
-import { WHATSAPP_ON } from '@/lib/features';
 import { page } from '@/lib/seo';
 import { getSettings } from '@/lib/settings';
 import { ContactForm } from '../components/Forms';
@@ -15,7 +14,7 @@ export default async function Contact() {
           <h2>Reach us</h2>
           {s.supportEmail && <p><a href={`mailto:${s.supportEmail}`}>{s.supportEmail}</a></p>}
           {s.supportPhone && <p><a href={`tel:${s.supportPhone}`}>{s.supportPhone}</a></p>}
-          {WHATSAPP_ON && /^\d{10,15}$/.test(s.whatsapp) && <p><a href={`https://wa.me/${s.whatsapp}`} rel="noreferrer">WhatsApp us</a></p>}
+          {s.whatsappEnabled === 'true' && /^\d{10,15}$/.test(s.whatsapp) && <p><a href={`https://wa.me/${s.whatsapp}`} rel="noreferrer">WhatsApp us</a></p>}
           {s.businessAddress && <p>{s.businessAddress}</p>}
         </div>
         <ContactForm />
