@@ -47,8 +47,8 @@ export default function Form({ fields, consent, submit, validate, done, send }: 
           <div key={f.name} className={f.area || f.wide ? 'field wide' : 'field'}>
             <label htmlFor={props.id}>{f.label}{f.optional && ' (optional)'}</label>
             {f.area
-              ? <textarea {...props} rows={4} />
-              : <input {...props} type={f.type ?? 'text'} autoComplete={f.auto} accept={f.accept} />}
+              ? <textarea {...props} rows={4} maxLength={2000} />
+              : <input {...props} type={f.type ?? 'text'} autoComplete={f.auto} accept={f.accept} maxLength={f.type === 'file' ? undefined : 200} />}
             {errors[f.name] && <em id={`e-${f.name}`}>{errors[f.name]}</em>}
           </div>
         );

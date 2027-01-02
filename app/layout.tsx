@@ -14,6 +14,7 @@ import SiteAnalytics from './components/SiteAnalytics';
 import GoogleAnalytics from './components/GoogleAnalytics';
 import JsonLd from './components/JsonLd';
 import Assistant from './components/Assistant';
+import NoRightClick from './components/NoRightClick';
 import Motion from './components/Motion';
 import { CompareBar } from './components/Extras';
 import { siteUrl } from '@/lib/mail';
@@ -36,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const revalidate = 60;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { announcement, gaId } = await getSettings();
+  const { announcement, gaId, blockRightClickEnabled } = await getSettings();
   const url = siteUrl();
   return (
     <html lang="en-IN">
@@ -47,7 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
           <Chrome><CompareBar /><Assistant /><Motion /></Chrome>
         </CatalogProvider>
-        <Chrome><Footer /></Chrome>
+        <Chrome><Footer />{blockRightClickEnabled === 'true' && <NoRightClick />}</Chrome>
         <SiteAnalytics />
         <GoogleAnalytics id={gaId} />
         <JsonLd data={{ '@context': 'https://schema.org', '@graph': [

@@ -1,4 +1,5 @@
 'use client';
+import { EMAIL, MOBILE, NAME } from '@/lib/fields';
 import { useState } from 'react';
 
 export default function BookingForm({ workshop, left }: { workshop: string; left: number }) {
@@ -17,9 +18,9 @@ export default function BookingForm({ workshop, left }: { workshop: string; left
   return (
     <details><summary>Request a seat</summary>
       <form className="form" onSubmit={submit}>
-        <label className="field">Name<input name="name" required autoComplete="name" /></label>
-        <label className="field">Email<input name="email" type="email" required autoComplete="email" /></label>
-        <label className="field">Mobile number<input name="phone" type="tel" required autoComplete="tel-national" /></label>
+        <label className="field">Name<input name="name" {...NAME} autoComplete="name" /></label>
+        <label className="field">Email<input name="email" type="email" {...EMAIL} autoComplete="email" /></label>
+        <label className="field">Mobile number<input name="phone" type="tel" {...MOBILE} autoComplete="tel-national" /></label>
         <label className="field">Seats<input name="seats" type="number" min={1} max={Math.min(left, 10)} defaultValue={1} required /></label>
         <label className="check wide"><input type="checkbox" required /> You may contact me about this booking.</label>
         <p role="alert" className="error">{message}</p>

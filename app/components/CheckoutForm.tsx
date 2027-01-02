@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ecommerce, gaEvent, purchase } from '@/lib/ga';
 import { formatINR } from '@/lib/money';
+import { EMAIL, MOBILE, NAME, PINCODE, TEXT } from '@/lib/fields';
 import type { Quote, Shipping } from '@/lib/orders';
 import { getQuote, placeOrder } from '../shop-actions';
 import { pay } from './pay';
@@ -13,6 +14,8 @@ const FIELDS: [keyof Shipping, string, string, boolean][] = [
   ['name', 'Full name', 'name', true], ['phone', 'Mobile number', 'tel', true], ['line1', 'House, street', 'address-line1', true], ['line2', 'Area (optional)', 'address-line2', false],
   ['landmark', 'Landmark (optional)', 'off', false], ['city', 'City', 'address-level2', true], ['state', 'State', 'address-level1', true], ['pincode', 'Pincode', 'postal-code', true],
 ];
+
+const RULES: Partial<Record<keyof Shipping, object>> = { name: NAME, phone: MOBILE, line1: TEXT, city: TEXT, state: TEXT, pincode: PINCODE };
 
 export default function CheckoutForm({ email: saved, address, whatsappOn }: { email: string; address: Partial<Shipping>; whatsappOn: boolean }) {
   const { cart, ready, update } = useCart();
@@ -73,10 +76,10 @@ export default function CheckoutForm({ email: saved, address, whatsappOn }: { em
       <Track type="checkout_start" once="checkout" />
       <div className="checkout-fields">
         <h2>Delivery details</h2>
-        <label className="field">Email<input type="email" required autoComplete="email" value={form.email ?? ''} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+        <label className="field">Email<input type="email" {...EMAIL} autoComplete="email" value={form.email ?? ''} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
         {FIELDS.map(([name, label, auto, required]) => (
           <label key={name} className="field">{label}
-            <input required={required} autoComplete={auto} inputMode={name === 'pincode' || name === 'phone' ? 'numeric' : undefined} value={form[name] ?? ''} onChange={(e) => setForm({ ...form, [name]: e.target.value })} />
+            <input required={required} maxLength={200} {...RULES[name]} autoComplete={auto} inputMode={name === 'pincode' || name === 'phone' ? 'numeric' : undefined} value={form[name] ?? ''} onChange={(e) => setForm({ ...form, [name]: e.target.value })} />
           </label>
         ))}
         {whatsappOn && <label className="choice"><input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} /> Send me order updates on WhatsApp</label>}

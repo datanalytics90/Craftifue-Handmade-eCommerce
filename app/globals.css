@@ -611,3 +611,7 @@ html { scroll-behavior: smooth; }
 .other-signin .or { text-align: center; opacity: .6; margin: 0; }
 .code-signin summary { cursor: pointer; text-align: center; }
 .code-signin .form { margin-top: 12px; }
+
+/* A field the visitor has filled in wrongly. */
+input:user-invalid, textarea:user-invalid, select:user-invalid { border-color: #b3261e; box-shadow: 0 0 0 1px #b3261e; }
+img { -webkit-touch-callout: none; }

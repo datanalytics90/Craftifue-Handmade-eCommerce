@@ -46,7 +46,7 @@ export function CancelOrder({ token }: { token: string }) {
 export function ReturnForm({ token }: { token: string }) {
   const [message, action, busy] = useActionState(requestReturn.bind(null, token), '');
   return (
-    <form action={action} className="stack"><label>Reason for return<textarea name="reason" required rows={3} /></label>
+    <form action={action} className="stack"><label>Reason for return<textarea name="reason" required minLength={5} maxLength={500} rows={3} /></label>
       <button className="pill pill-ink small" disabled={busy}>Request return</button><p role="status">{message}</p></form>
   );
 }

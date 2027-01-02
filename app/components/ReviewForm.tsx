@@ -38,7 +38,7 @@ export default function ReviewForm({ slug }: { slug: string }) {
       <form className="stack" method="post" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); startTransition(() => action(data)); }}>
         <label>Rating<select name="rating" defaultValue="5">{[5, 4, 3, 2, 1].map((n) => <option key={n}>{n}</option>)}</select></label>
         <label>Title<input name="title" maxLength={100} /></label>
-        <label>Your review<textarea name="body" required rows={4} maxLength={1500} /></label>
+        <label>Your review<textarea name="body" required minLength={10} rows={4} maxLength={1500} /></label>
         {media.length < 3 && <label>Photo or short video (optional)<input type="file" accept="image/*,video/mp4" onChange={pick} /></label>}
         <p role="status">{note}{media.length > 0 && ` ${media.length} attached.`}</p>
         <input type="hidden" name="media" value={JSON.stringify(media)} />

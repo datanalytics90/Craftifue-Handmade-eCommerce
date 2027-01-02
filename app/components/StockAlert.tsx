@@ -1,4 +1,5 @@
 'use client';
+import { EMAIL } from '@/lib/fields';
 import { useState } from 'react';
 
 export default function StockAlert({ slug }: { slug: string }) {
@@ -12,7 +13,7 @@ export default function StockAlert({ slug }: { slug: string }) {
   return (
     <form className="pincheck" onSubmit={submit}>
       <label className="field">Email me when it is back
-        <span><input type="email" name="email" required autoComplete="email" /><button className="pill pill-ink small">Notify me</button></span>
+        <span><input type="email" name="email" {...EMAIL} autoComplete="email" /><button className="pill pill-ink small">Notify me</button></span>
       </label>
       <p role="status">{message}</p>
     </form>

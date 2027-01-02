@@ -1,4 +1,5 @@
 'use client';
+import { EMAIL, NAME } from '@/lib/fields';
 import Link from 'next/link';
 import { startTransition, useActionState, useEffect, useState } from 'react';
 import type { Result } from '../account-actions';
@@ -53,7 +54,9 @@ function Field({ label, type, ...input }: { label: string; type: string; name: s
   return (
     <div className="float">
       <label>
-        <input {...input} type={shown ? 'text' : type} placeholder=" " required />
+        <input {...input} {...(type === 'email' ? EMAIL : input.name === 'name' ? NAME : { maxLength: 200 })}
+          // A new password needs ten characters; signing in accepts whatever was set before.
+          minLength={input.autoComplete === 'new-password' ? 10 : input.name === 'name' ? 2 : undefined} type={shown ? 'text' : type} placeholder=" " required />
         <span>{label}</span>
       </label>
       {type === 'password' && <button type="button" className="reveal-pass" aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</button>}
