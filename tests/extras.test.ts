@@ -38,11 +38,12 @@ describe('order tracking in the assistant', () => {
     expect(trackingRequest([user('track my order'), { role: 'assistant', text: 'Please send…' }, user('cf2701-123456 Me@Example.com')]))
       .toEqual({ number: 'CF2701-123456', email: 'me@example.com' });
   });
-  it('hides emails and shows courier details only once shipped', () => {
+  it('hides emails and shows courier details once the parcel is booked', () => {
     expect(redact('it is a@b.co thanks')).toBe('it is [email] thanks');
     const o = { number: 'CF2701-123456', status: 'SHIPPED', courier: 'Delhivery', trackingNumber: 'D1', accessToken: 't' };
     expect(describeOrder(o)).toBe('Order CF2701-123456 is on its way. Delhivery tracking number: D1.');
-    expect(describeOrder({ ...o, status: 'PACKED' })).toBe('Order CF2701-123456 is packed.');
+    expect(describeOrder({ ...o, status: 'PACKED' })).toBe('Order CF2701-123456 is packed. Delhivery tracking number: D1.');
+    expect(describeOrder({ ...o, status: 'PACKED', trackingNumber: '' })).toBe('Order CF2701-123456 is packed.');
   });
 });
 

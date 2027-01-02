@@ -1,6 +1,7 @@
 // Books couriers through Shiprocket for orders the owner sends from admin, and applies its tracking updates.
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { query } from './db';
+import { sendMail, siteUrl } from './mail';
 import { orderPoints } from './loyalty';
 import { notifyAdmin } from './notify';
 import { changeStatus, type Shipping } from './orders';
@@ -12,7 +13,7 @@ export const shiprocketReady = () => !!(process.env.SHIPROCKET_EMAIL && process.
 
 export type Parcel = { weight: number; length: number; breadth: number; height: number };
 type Order = { id: string; number: string; email: string; status: string; paymentStatus: string; paymentMethod: string; shipping: Shipping; subtotal: number; discount: number;
-  shippingFee: number; codFee: number; tax: number; taxInclusive: boolean; total: number; trackingNumber: string; createdAt: Date };
+  shippingFee: number; codFee: number; tax: number; taxInclusive: boolean; total: number; accessToken: string; trackingNumber: string; createdAt: Date };
 type Item = { name: string; variantName: string; sku: string; quantity: number; price: number; hsn: string };
 
 const rs = (paise: number) => paise / 100;
@@ -84,13 +85,17 @@ export async function bookCourier(orderId: string, parcel: Parcel): Promise<stri
     const assigned = await call('/courier/assign/awb', token, { shipment_id: Number(shipmentId) });
     const awb = String(assigned.response?.data?.awb_code ?? '').trim();
     if (!awb) throw new Error(assigned.response?.data?.awb_assign_error || assigned.message || 'no tracking number was given. Check your Shiprocket wallet balance');
-    await query('update "Order" set courier = $2, "trackingNumber" = $3, "trackingUrl" = $4 where id = $1',
-      [orderId, String(assigned.response.data.courier_name ?? 'Shiprocket'), awb, `https://shiprocket.co/tracking/${encodeURIComponent(awb)}`]);
+    const courier = String(assigned.response.data.courier_name ?? 'Shiprocket'), url = `https://shiprocket.co/tracking/${encodeURIComponent(awb)}`;
+    await query('update "Order" set courier = $2, "trackingNumber" = $3, "trackingUrl" = $4 where id = $1', [orderId, courier, awb, url]);
     await changeStatus(orderId, 'PACKED');
     await sendOrderUpdate(orderId);
+    // The booking stands even if the email cannot be sent.
+    const mailed = await sendMail(o.email, `Your Craftifue order ${o.number} is packed`,
+      `Your order ${o.number} is packed and booked with ${courier}.\n\nTracking number: ${awb}\nTrack your parcel: ${url}\n\nYour order: ${siteUrl()}/order/${o.accessToken}`);
     const pickup = await call('/courier/generate/pickup', token, { shipment_id: [Number(shipmentId)] }).catch((e: Error) => ({ error: e.message }));
-    const result = pickup.pickup_status === 1 ? `Booked. Tracking number ${awb}. Pickup requested.`
-      : `Booked. Tracking number ${awb}. The pickup request was not confirmed, so schedule it in Shiprocket.`;
+    const result = (pickup.pickup_status === 1 ? `Booked. Tracking number ${awb}. Pickup requested.`
+      : `Booked. Tracking number ${awb}. The pickup request was not confirmed, so schedule it in Shiprocket.`)
+      + (mailed ? ' Tracking emailed to the customer.' : ' The tracking email was not sent.');
     // The form leaves the page once the order has a tracking number, so the history keeps the result.
     await query('insert into "OrderEvent" (id, "orderId", status, note) values ($1,$2,\'PACKED\',$3)', [randomUUID(), orderId, result]);
     return result;

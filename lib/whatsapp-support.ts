@@ -66,8 +66,8 @@ export async function handleMessage(m: Incoming): Promise<void> {
     // WhatsApp has proved who owns this number. Only status is shared: never the address or a link that shows it.
     const orders = await query<OrderLine>(`select number, status::text status, courier, "trackingNumber", "accessToken" from "Order"
       where right(regexp_replace(phone, '[^0-9]', '', 'g'), 10) = $1 order by "createdAt" desc limit 3`, [m.from.slice(-10)]);
-    return send(m.from, orders.length ? `${orders.map(describeOrder).join('\n')}\n\nDetails: ${siteUrl()}/track-an-order`
-      : `I found no order for this number. Check it at ${siteUrl()}/track-an-order with your order number and email.${contact}`);
+    return send(m.from, orders.length ? `${orders.map(describeOrder).join('\n')}\n\nThe link in your order email shows full details.`
+      : `I found no order for this number. Open the link in your order email, or sign in at ${siteUrl()}/account.${contact}`);
   }
 
   const past = await query<{ question: string; answer: string }>(`select question, answer from "AiQuestion" where session = $1
