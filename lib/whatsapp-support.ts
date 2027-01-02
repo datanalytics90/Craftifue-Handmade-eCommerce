@@ -48,7 +48,7 @@ const sessionFor = (phone: string) => createHash('sha256').update(`${process.env
 
 export async function handleMessage(m: Incoming): Promise<void> {
   const s = await getSettings();
-  if (!whatsappReady() || s.whatsappSupportEnabled !== 'true') return;
+  if (!whatsappReady() || s.whatsappEnabled !== 'true' || s.whatsappSupportEnabled !== 'true') return;
   // Meta repeats deliveries; each message is answered once.
   const first = await query(`insert into "WebhookEvent" (id, event) values ($1, 'whatsapp') on conflict do nothing returning id`, [`wa:${m.id}`]);
   if (!first.length) return;

@@ -15,7 +15,7 @@ export async function GET() {
   const on = hasDb() && s.aiAssistantEnabled === 'true';
   return Response.json({
     assistant: on, photo: on && aiReady() && s.visualSearchEnabled === 'true',
-    picks: s.recommendationsEnabled === 'true', whatsapp: s.whatsapp,
+    picks: s.recommendationsEnabled === 'true', whatsapp: s.whatsappEnabled === 'true' ? s.whatsapp : '',
   }, { headers: { 'cache-control': 'public, max-age=60' } });
 }
 

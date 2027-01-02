@@ -9,9 +9,11 @@ import { orderMessage, waNumber } from '@/lib/whatsapp';
 import { markPaidByHand, setOrderStatus, setTracking } from '../../../actions';
 import { shiprocketReady } from '@/lib/shiprocket';
 import BookCourier from './BookCourier';
+import { getSettings } from '@/lib/settings';
 
 export default async function Order({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
+  const settings = await getSettings();
   const { id } = await params;
   const [o] = await query<{ id: string; number: string; email: string; total: number; shippingFee: number; codFee: number; discount: number; couponCode: string | null; status: string; paymentStatus: string; paymentMethod: string; shipping: Shipping; courier: string; trackingNumber: string; trackingUrl: string; notes: string; accessToken: string; whatsappOptIn: boolean }>('select * from "Order" where id = $1', [id]);
   if (!o) notFound();
@@ -37,13 +39,15 @@ export default async function Order({ params }: { params: Promise<{ id: string }
       )}
       <p>Cancelling or returning puts the stock back. It does not refund money: refund paid orders in the Razorpay dashboard.</p>
       {!closed && o.paymentMethod === 'COD' && o.paymentStatus !== 'PAID' && <form action={markPaidByHand}><input type="hidden" name="id" value={o.id} /><button className="pill pill-ink small">Mark cash received</button></form>}
-      <h2>WhatsApp</h2>
-      <p>{o.whatsappOptIn ? 'The shopper asked for updates on WhatsApp.' : 'The shopper did not ask for WhatsApp updates.'}</p>
-      {o.whatsappOptIn && <p><a className="pill pill-ink small" target="_blank" rel="noreferrer"
-        href={`https://wa.me/${waNumber(o.shipping.phone)}?text=${encodeURIComponent(orderMessage({ ...o, name: o.shipping.name }))}`}>Send this update on WhatsApp</a></p>}
-      {sent.map((w) => <p key={w.id}>Automatic {w.kind.toLowerCase()} message: {w.status}{w.error && `, ${w.error}`}</p>)}
+      {settings.whatsappEnabled === 'true' && <>
+        <h2>WhatsApp</h2>
+        <p>{o.whatsappOptIn ? 'The shopper asked for updates on WhatsApp.' : 'The shopper did not ask for WhatsApp updates.'}</p>
+        {o.whatsappOptIn && <p><a className="pill pill-ink small" target="_blank" rel="noreferrer"
+          href={`https://wa.me/${waNumber(o.shipping.phone)}?text=${encodeURIComponent(orderMessage({ ...o, name: o.shipping.name }))}`}>Send this update on WhatsApp</a></p>}
+        {sent.map((w) => <p key={w.id}>Automatic {w.kind.toLowerCase()} message: {w.status}{w.error && `, ${w.error}`}</p>)}
+      </>}
       <h2>Dispatch</h2>
-      {['CONFIRMED', 'PROCESSING', 'PACKED'].includes(o.status) && !o.trackingNumber && (shiprocketReady() ? <BookCourier id={o.id} />
+      {['CONFIRMED', 'PROCESSING', 'PACKED'].includes(o.status) && !o.trackingNumber && (settings.shiprocketEnabled === 'false' ? <p>Shiprocket booking is switched off in Settings. Type the courier details below.</p> : shiprocketReady() ? <BookCourier id={o.id} />
         : <p>Shiprocket is not connected. Add SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD in Vercel, or type the courier details below.</p>)}
       {o.courier && o.trackingNumber && o.status === 'CANCELLED' && <p className="error">Also cancel this shipment in Shiprocket.</p>}
       <form action={setTracking} className="stack">

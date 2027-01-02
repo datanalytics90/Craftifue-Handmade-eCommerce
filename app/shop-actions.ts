@@ -13,6 +13,7 @@ import { formatINR } from '@/lib/money';
 import { notifyAdmin, notifyOrder } from '@/lib/notify';
 import { changeStatus, createOrder, markPaid, OrderError, quote, switchToCod, type CartLine, type Quote, type Shipping } from '@/lib/orders';
 import { sendOrderUpdate } from '@/lib/whatsapp';
+import { getSettings } from '@/lib/settings';
 import { createPaymentOrder, paymentSignatureOk, razorpayKeyId, razorpayReady } from '@/lib/razorpay';
 
 export type PayDetails = { key: string; orderId: string; amount: number; email: string; phone: string; name: string };
@@ -66,7 +67,7 @@ export async function placeOrder(input: { cart: CartLine[]; coupon: string; meth
   const user = await currentCustomer();
   try {
     const order = await createOrder({ cart: input.cart, coupon: input.coupon, method: pay, email, shipping, key: input.key, userId: user?.id ?? null });
-    if (input.whatsapp === true) await query('update "Order" set "whatsappOptIn" = true where id = $1', [order.id]);
+    if (input.whatsapp === true && (await getSettings()).whatsappEnabled === 'true') await query('update "Order" set "whatsappOptIn" = true where id = $1', [order.id]);
     if (user) await query(`insert into "Address" (id, "userId", name, phone, line1, line2, landmark, city, state, pincode)
       select $1,$2,$3,$4,$5,$6,$7,$8,$9,$10 where not exists (select 1 from "Address" where "userId" = $2 and line1 = $5 and pincode = $10)`,
       [randomUUID(), user.id, shipping.name, shipping.phone, shipping.line1, shipping.line2, shipping.landmark, shipping.city, shipping.state, shipping.pincode]);
