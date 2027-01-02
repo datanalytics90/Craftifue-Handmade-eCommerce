@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { aiReady } from '@/lib/assistant';
+import { aiChoice, aiReady } from '@/lib/assistant';
 import { requireAdmin } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { getSettings } from '@/lib/settings';
@@ -14,7 +14,7 @@ export default async function AssistantAdmin({ searchParams }: { searchParams: P
   return (
     <>
       <h1>Shopping assistant</h1>
-      <p>Assistant: <b>{s.aiAssistantEnabled === 'true' ? 'on' : 'off'}</b>. Answers come from <b>{aiReady() ? `Claude (up to ${s.aiDailyLimit} a day, then the free finder)` : 'the free finder (add ANTHROPIC_API_KEY in Vercel for AI answers)'}</b>. Change this in <Link href="/admin/settings">Settings</Link>.</p>
+      <p>Assistant: <b>{s.aiAssistantEnabled === 'true' ? 'on' : 'off'}</b>. Answers come from <b>{aiReady() ? `${aiChoice(s.aiModel).model} (up to ${s.aiDailyLimit} a day, then the free finder)` : 'the free finder (add GEMINI_API_KEY, OPENAI_API_KEY or ANTHROPIC_API_KEY in Vercel for AI answers)'}</b>. Change this in <Link href="/admin/settings">Settings</Link>.</p>
       <p>Answers use your products (material, size, care), FAQ and the shipping and returns page. Fill those in to get better answers.</p>
       <p className="bar"><Link href="/admin/assistant">All</Link><Link href="/admin/assistant?show=unanswered">Unanswered</Link></p>
       <div className="scroll"><table>
