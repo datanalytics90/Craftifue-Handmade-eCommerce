@@ -605,3 +605,9 @@ html { scroll-behavior: smooth; }
 .video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 14px; }
 .steps-list { display: grid; gap: 10px; }
 .summary textarea, .checkout-fields textarea { width: 100%; }
+
+/* Email-code sign-in */
+.other-signin { display: grid; gap: 12px; margin-top: 8px; }
+.other-signin .or { text-align: center; opacity: .6; margin: 0; }
+.code-signin summary { cursor: pointer; text-align: center; }
+.code-signin .form { margin-top: 12px; }

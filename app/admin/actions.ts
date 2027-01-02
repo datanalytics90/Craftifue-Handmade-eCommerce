@@ -124,6 +124,9 @@ export async function deleteResource(form: FormData) {
 }
 export async function saveSettings(_: string, form: FormData): Promise<string> {
   await requireAdmin();
+  if (text(form, 'emailOtpEnabled') === 'true'
+    && !(await query(`select 1 from information_schema.tables where table_name = 'LoginCode'`)).length)
+    return 'Run database update 005 before switching on code sign-in.';
   const values = SETTING_FIELDS.map(([key]) => [key, text(form, key).trim().slice(0, 500)] as const);
   // These write to tables or columns from update 004; switching them on earlier would break checkout.
   if (['giftWrapEnabled', 'stockAlertsEnabled'].some((k) => text(form, k) === 'true')
