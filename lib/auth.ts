@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation';
 import { hasDb, query } from './db';
 
 const COOKIE = 'cf_admin';
-const HOURS = 8;
+// Two weeks, so the shop owner is not asked again on every visit. Sign out ends it at once.
+const HOURS = 14 * 24;
 const CUSTOMER_COOKIE = 'cf_user';
 const CUSTOMER_HOURS = 30 * 24;
 // Compared against when no account matches, so timing does not reveal which emails exist.
@@ -22,7 +23,7 @@ async function check(email: string, password: string, roles: string[]): Promise<
   return user?.passwordHash && match ? user.id : null;
 }
 
-async function startSession(userId: string, cookie: string, hours: number, sameSite: 'strict' | 'lax') {
+async function startSession(userId: string, cookie: string, hours: number, sameSite: 'lax') {
   const token = randomBytes(32).toString('base64url');
   await query(`insert into "Session" (id, "userId", "expiresAt") values ($1, $2, (now() at time zone 'utc') + make_interval(hours => $3))`, [digest(token), userId, hours]);
   (await cookies()).set(cookie, token, { httpOnly: true, sameSite, secure: process.env.NODE_ENV === 'production', path: '/', maxAge: hours * 3600 });
@@ -43,7 +44,7 @@ async function endSession(cookie: string) {
 
 export async function signIn(email: string, password: string): Promise<boolean> {
   const id = await check(email, password, ['ADMIN', 'STAFF']);
-  if (id) await startSession(id, COOKIE, HOURS, 'strict');
+  if (id) await startSession(id, COOKIE, HOURS, 'lax');
   return !!id;
 }
 
