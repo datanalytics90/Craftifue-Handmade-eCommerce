@@ -52,7 +52,7 @@ export async function catalogueItems(): Promise<(Item & { id: string; details: s
 
 async function policies(s: Settings) {
   const faqs = await query<{ question: string; answer: string }>('select question, answer from "Faq" order by "sortOrder" limit 40');
-  const pages = await query<{ title: string; body: string }>(`select title, body from "ContentPage" where slug in ('shipping-returns') limit 2`);
+  const pages = await query<{ title: string; body: string }>(`select title, body from "ContentPage" where slug in ('shipping', 'returns') order by slug limit 2`);
   return [
     `Shipping fee ₹${s.shippingFee || 0}, free from ₹${s.freeShippingAt || 0} (0 means never). Cash on delivery: ${s.codEnabled === 'true' ? 'available' : 'not available'}.`,
     ...spendSlabs(s.spendDiscounts).map((x) => `Automatic ${x.percent}% discount when ${s.spendDiscountBasis === 'past' ? 'past delivered orders total' : 'the order is'} ${formatINR(x.from)} or more.`),
