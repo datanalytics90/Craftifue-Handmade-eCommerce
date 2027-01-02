@@ -11,7 +11,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
      where p.name ilike '%' || $1 || '%' order by p.name`, [q]);
   return (
     <>
-      <div className="bar"><h1>Products</h1><Link className="pill pill-ink" href="/admin/products/new">Add product</Link></div>
+      <div className="head"><h1>Products</h1><Link className="pill pill-ink" href="/admin/products/new">Add product</Link></div>
       <form className="bar"><input name="q" defaultValue={q} aria-label="Search products" placeholder="Search by name" /><button className="pill pill-ink small">Search</button></form>
       <div className="scroll"><table>
         <thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>On site</th></tr></thead>
