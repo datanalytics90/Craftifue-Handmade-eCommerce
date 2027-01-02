@@ -17,7 +17,7 @@ export const resources: Record<string, Resource> = {
     { name: 'subtitle', label: 'Subtitle', type: 'text' }, { name: 'ctaLabel', label: 'Button text', type: 'text' }, { name: 'href', label: 'Link, such as /shop', type: 'text', required: true },
     { name: 'image', label: 'Photo', type: 'image' }, { name: 'sortOrder', label: 'Position', type: 'number' }, { name: 'active', label: 'Active', type: 'check' },
   ] },
-  pages: { table: 'ContentPage', title: 'Pages', order: 'title', show: 'title', stamp: 'updatedAt', note: 'Start a line with "## " for a heading and leave a blank line between paragraphs. Addresses: about (Our story), shipping-returns, privacy, terms.', fields: [
+  pages: { table: 'ContentPage', title: 'Pages', order: 'title', show: 'title', stamp: 'updatedAt', note: 'Start a line with "## " for a heading and leave a blank line between paragraphs. Keep the address name as it is: about (Our story), shipping, returns, privacy, terms, cookie-policy, makers, reviews, contact, custom-orders, collections.', fields: [
     { name: 'slug', label: 'Address name', type: 'text', required: true }, { name: 'title', label: 'Title', type: 'text', required: true }, { name: 'body', label: 'Text', type: 'textarea', required: true },
   ] },
   faq: { table: 'Faq', title: 'FAQ', order: '"sortOrder"', show: 'question', fields: [

@@ -2,7 +2,7 @@ import { hasDb, query } from './db';
 
 /** Public address -> ContentPage slug. */
 export const PAGE_SLUGS: Record<string, string> = {
-  'our-story': 'about', 'shipping-and-delivery': 'shipping-returns', 'returns-and-refunds': 'shipping-returns',
+  'our-story': 'about', 'shipping-and-delivery': 'shipping', 'returns-and-refunds': 'returns',
   'privacy-policy': 'privacy', 'terms-and-conditions': 'terms',
 };
 

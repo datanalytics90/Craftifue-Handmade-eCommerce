@@ -50,7 +50,7 @@ export async function catalogueItems(): Promise<(Item & { id: string; details: s
 
 async function policies(s: Settings) {
   const faqs = await query<{ question: string; answer: string }>('select question, answer from "Faq" order by "sortOrder" limit 40');
-  const pages = await query<{ title: string; body: string }>(`select title, body from "ContentPage" where slug in ('shipping-returns') limit 2`);
+  const pages = await query<{ title: string; body: string }>(`select title, body from "ContentPage" where slug in ('shipping', 'returns') order by slug limit 2`);
   return [
     `Shipping fee ₹${s.shippingFee || 0}, free from ₹${s.freeShippingAt || 0} (0 means never). Cash on delivery: ${s.codEnabled === 'true' ? 'available' : 'not available'}.`,
     ...faqs.map((f) => `Q: ${f.question}\nA: ${f.answer}`), ...pages.map((p) => `${p.title}\n${p.body.slice(0, 2000)}`),
