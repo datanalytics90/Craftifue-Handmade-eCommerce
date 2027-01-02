@@ -17,15 +17,21 @@ import Assistant from './components/Assistant';
 import Motion from './components/Motion';
 import { CompareBar } from './components/Extras';
 import { siteUrl } from '@/lib/mail';
+import { verificationCode } from '@/lib/seo';
 import { photos } from '@/lib/photos';
 
-export const metadata: Metadata = {
+const defaults: Metadata = {
   metadataBase: new URL(siteUrl()),
   openGraph: { siteName: 'Craftifue', locale: 'en_IN', type: 'website', images: [photos.hero] },
   twitter: { card: 'summary_large_image' },
   title: 'Craftifue | Handmade pieces and DIY craft kits',
-  description: 'Handmade décor and gifts, DIY kits, mandala bases, colours and craft tools.',
+  description: 'Shop handmade décor and gifts, DIY craft kits, mandala bases, colours and craft tools online at Craftifue.',
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const google = verificationCode((await getSettings()).googleVerification);
+  return google ? { ...defaults, verification: { google } } : defaults;
+}
 
 export const revalidate = 60;
 

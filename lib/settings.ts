@@ -8,6 +8,7 @@ const ALL_FIELDS = [
   ['announcement', 'Announcement bar (empty to hide)'], ['supportEmail', 'Support email'], ['supportPhone', 'Support phone'], ['whatsapp', 'WhatsApp number'], ['instagram', 'Instagram address'],
   ['businessName', 'Business name'], ['businessAddress', 'Business address'], ['businessState', 'Business state'], ['gstin', 'GSTIN'],
   ['gaId', 'Google Analytics 4 measurement ID (empty = G-TMDMCRC1C7, off to turn it off)'],
+  ['googleVerification', 'Google Search Console verification (paste the meta tag or its code)'],
   ['shiprocketPickup', 'Shiprocket pickup location name (as written in Shiprocket)'],
   ['aiAssistantEnabled', 'Shopping assistant on the store (true or false)'], ['aiModel', 'AI model (empty = automatic: Gemini, then ChatGPT, then Claude, by saved key)'], ['aiDailyLimit', 'AI answers per day before the free finder takes over'],
   ['visualSearchEnabled', 'Photo search (true or false, needs an AI key)'], ['recommendationsEnabled', 'Personalised picks (true or false)'],
@@ -53,7 +54,7 @@ export const SETTING_TABS: [string, (keyof Settings)[]][] = [
   ['Shipping', ['shippingFee', 'freeShippingAt', 'shiprocketEnabled', 'shiprocketPickup']],
   ['WhatsApp', ['whatsappEnabled', 'whatsapp', 'whatsappAutoEnabled', 'whatsappTemplate', 'whatsappSupportEnabled', 'whatsappOrderText', 'whatsappHandoverText']],
   ['Assistant and search', ['aiAssistantEnabled', 'chatGreeting', 'visualSearchEnabled', 'recommendationsEnabled', 'aiModel', 'aiDailyLimit']],
-  ['Email and marketing', ['cartReminderEnabled', 'cartReminderHours', 'announcement', 'gaId']],
+  ['Email and marketing', ['cartReminderEnabled', 'cartReminderHours', 'announcement', 'gaId', 'googleVerification']],
   ['Rewards and discounts', ['loyaltyEnabled', 'pointsPer100', 'pointValuePaise', 'minRedeemPoints', 'silverAt', 'goldAt', 'platinumAt', 'goldDiscount', 'goldFreeShipping', 'platinumDiscount', 'platinumFreeShipping', 'spendDiscounts', 'spendDiscountBasis', 'saleEarlyHours', 'saleEarlyTier', 'referralPoints', 'birthdayPoints']],
   ['Business details', ['businessName', 'businessAddress', 'businessState', 'gstin', 'supportEmail', 'supportPhone', 'instagram']],
 ];

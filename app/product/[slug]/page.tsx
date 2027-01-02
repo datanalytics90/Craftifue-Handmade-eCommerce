@@ -50,9 +50,9 @@ export default async function ProductPage({ params }: Props) {
   return (
     <Shell crumbs={[['Shop', '/shop'], [p.category, `/category/${slugify(p.category)}`], [p.name]]}>
       <JsonLd data={{
-        '@context': 'https://schema.org', '@type': 'Product', name: p.name, category: p.category,
+        '@context': 'https://schema.org', '@type': 'Product', name: p.name, category: p.category, sku: p.slug, brand: { '@type': 'Brand', name: 'Craftifue' },
         description: p.summary || about || undefined, image: new URL(productPhoto(p), siteUrl()).href,
-        offers: { '@type': 'Offer', priceCurrency: 'INR', price: (p.price / 100).toFixed(2), url: `${siteUrl()}/product/${p.slug}`,
+        offers: { '@type': 'Offer', itemCondition: 'https://schema.org/NewCondition', priceCurrency: 'INR', price: (p.price / 100).toFixed(2), url: `${siteUrl()}/product/${p.slug}`,
           availability: `https://schema.org/${p.stock === 0 ? 'OutOfStock' : 'InStock'}` },
       }} />
       <div className="product section tight">
