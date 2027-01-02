@@ -13,7 +13,7 @@ const FIELDS: [keyof Shipping, string, string, boolean][] = [
   ['landmark', 'Landmark (optional)', 'off', false], ['city', 'City', 'address-level2', true], ['state', 'State', 'address-level1', true], ['pincode', 'Pincode', 'postal-code', true],
 ];
 
-export default function CheckoutForm({ email: saved, address }: { email: string; address: Partial<Shipping> }) {
+export default function CheckoutForm({ email: saved, address, whatsappOn }: { email: string; address: Partial<Shipping>; whatsappOn: boolean }) {
   const { cart, ready, update } = useCart();
   const [form, setForm] = useState<Record<string, string>>({ email: saved, ...(address as Record<string, string>) });
   const [coupon, setCoupon] = useState('');
@@ -67,7 +67,7 @@ export default function CheckoutForm({ email: saved, address }: { email: string;
             <input required={required} autoComplete={auto} inputMode={name === 'pincode' || name === 'phone' ? 'numeric' : undefined} value={form[name] ?? ''} onChange={(e) => setForm({ ...form, [name]: e.target.value })} />
           </label>
         ))}
-        <label className="choice"><input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} /> Send me order updates on WhatsApp</label>
+        {whatsappOn && <label className="choice"><input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} /> Send me order updates on WhatsApp</label>}
         <h2>Payment</h2>
         {q.online && <label className="choice"><input type="radio" name="method" checked={method === 'RAZORPAY'} onChange={() => setMethod('RAZORPAY')} /> UPI, card, net banking or wallet</label>}
         {q.codOk && <label className="choice"><input type="radio" name="method" checked={method === 'COD'} onChange={() => setMethod('COD')} /> Cash on delivery</label>}
@@ -84,12 +84,14 @@ export default function CheckoutForm({ email: saved, address }: { email: string;
         <p role="status">{q.couponMessage}</p>
         <dl>
           <div><dt>Subtotal</dt><dd>{formatINR(q.subtotal)}</dd></div>
-          {q.discount > 0 && <div><dt>Discount</dt><dd>−{formatINR(q.discount)}</dd></div>}
+          {q.discount > q.memberDiscount && <div><dt>Discount</dt><dd>−{formatINR(q.discount - q.memberDiscount)}</dd></div>}
+          {q.memberDiscount > 0 && <div><dt>{q.discountLabel}</dt><dd>−{formatINR(q.memberDiscount)}</dd></div>}
           <div><dt>Shipping</dt><dd>{q.shippingFee ? formatINR(q.shippingFee) : 'Free'}</dd></div>
           {q.codFee > 0 && <div><dt>Cash on delivery fee</dt><dd>{formatINR(q.codFee)}</dd></div>}
           <div><dt>{q.taxInclusive ? 'GST included' : 'GST'}</dt><dd>{formatINR(q.tax)}</dd></div>
           <div className="grand"><dt>Total</dt><dd>{formatINR(q.total)}</dd></div>
         </dl>
+        {q.nudge && <p className="nudge">{q.nudge}</p>}
         <p role="alert" className="error">{error || q.errors[0]}</p>
         <button className="pill pill-ink" disabled={busy || q.errors.length > 0 || noMethod}>{busy ? 'Please wait…' : method === 'COD' ? 'Place order' : 'Pay now'}</button>
         <Link className="link" href="/cart">Edit cart</Link>

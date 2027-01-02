@@ -537,3 +537,51 @@ html { scroll-behavior: smooth; }
 @media print { .assistant, .compare-bar { display: none; } }
 .buy > .choices, .buy > .custom-preview, .buy > .choices ~ .field { flex-basis: 100%; }
 .product-tools { margin-top: 12px; }
+
+/* Voice input and order links in the assistant */
+.mic-button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: #fff; }
+.mic-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.mic-button[aria-pressed='true'] { background: var(--terracotta); border-color: var(--terracotta); animation: listening 1.3s ease-out infinite; }
+.order-link { align-self: flex-start; }
+.typing { display: inline-flex; gap: 5px; align-items: center; min-height: 34px; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--terracotta); animation: hop 1s ease-in-out infinite; }
+.typing i:nth-child(2) { animation-delay: .12s; } .typing i:nth-child(3) { animation-delay: .24s; }
+
+/* Depth: cards lean towards the pointer and catch the light */
+@media (prefers-reduced-motion: no-preference) {
+  .grid, .tiles { perspective: 1200px; }
+  .card, .tile, .pick { position: relative; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .18s ease-out, translate .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s; }
+  .card:hover { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); translate: 0 -8px; box-shadow: 0 26px 44px #2a2d4333; }
+  .card::after, .tile::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), #ffffff73, transparent 55%); mix-blend-mode: soft-light; }
+  .card:hover::after, .tile:hover::after { opacity: 1; }
+  .hero-card { translate: calc(var(--px, 0) * -26px) calc(var(--py, 0) * -18px); transition: translate .35s ease-out; }
+  .hero-aside { translate: calc(var(--px, 0) * -14px) calc(var(--py, 0) * -10px); transition: translate .35s ease-out; }
+  .hero-title { translate: calc(var(--px, 0) * 12px) calc(var(--py, 0) * 8px); transition: translate .35s ease-out; }
+}
+.flying { position: fixed; z-index: 70; object-fit: cover; border-radius: 18px; pointer-events: none; box-shadow: 0 20px 40px #2a2d4355; }
+
+/* Pages and the chat arrive rather than appear */
+.page { animation: page-in .55s cubic-bezier(.2,.7,.2,1); }
+.assistant-panel { transform-origin: bottom right; animation: spring .5s cubic-bezier(.18,1.25,.4,1) both; }
+.assistant-log > div, .assistant-log > .bubble { animation: pop-in .35s cubic-bezier(.18,1.2,.4,1) both; }
+.assistant-log .chips button { animation: pop-in .4s cubic-bezier(.18,1.2,.4,1) both; }
+.assistant-log .chips button:nth-child(2) { animation-delay: .08s; } .assistant-log .chips button:nth-child(3) { animation-delay: .16s; }
+
+/* Scrolled-to content swings up from depth */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .grid > .card, .tiles > *, .benefits li, .steps li, .intro > * { animation-name: arrive-deep; }
+    .grid > .card:nth-child(even) { animation-range: entry 8% entry 68%; }
+  }
+}
+@keyframes arrive-deep { from { opacity: 0; translate: 0 64px; rotate: x 22deg; scale: .92; } }
+@keyframes page-in { from { opacity: 0; translate: 0 22px; filter: blur(7px); } }
+@keyframes spring { from { opacity: 0; scale: .7; translate: 0 24px; } }
+@keyframes pop-in { from { opacity: 0; scale: .85; translate: 0 10px; } }
+@keyframes hop { 40% { translate: 0 -6px; } }
+@keyframes listening { from { box-shadow: 0 0 0 0 #e0785699; } to { box-shadow: 0 0 0 12px #e0785600; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { .card:hover, .benefits li:hover, .pill:not(:disabled):hover { transform: none; translate: none; } }
+.nudge { font: 600 13px var(--ui); color: #a8482a; }

@@ -1,4 +1,5 @@
 'use server';
+import { spendSlabs } from '@/lib/loyalty';
 import { isGaId } from '@/lib/analytics';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
@@ -6,12 +7,13 @@ import { redirect } from 'next/navigation';
 import { randomUUID } from 'node:crypto';
 import { addCategory, ORDER_STATUSES, parseProduct, saveProduct } from '@/lib/admin';
 import { changeStatus } from '@/lib/orders';
+import { bookCourier, parseParcel } from '@/lib/shiprocket';
 import { after } from 'next/server';
 import { orderPoints } from '@/lib/loyalty';
 import { sendCartReminders } from '@/lib/reminders';
 import { sendOrderUpdate } from '@/lib/whatsapp';
 import { parseResource, resources } from '@/lib/resources';
-import { SETTING_FIELDS } from '@/lib/settings';
+import { isSwitch, SETTING_FIELDS } from '@/lib/settings';
 import { requireAdmin, signIn, signOut } from '@/lib/auth';
 import { hasDb, query } from '@/lib/db';
 import { allow, clientIp } from '@/lib/limit';
@@ -57,6 +59,14 @@ export async function setOrderStatus(form: FormData) {
     after(() => sendOrderUpdate(id));
   }
   revalidatePath('/admin/orders', 'layout');
+}
+export async function sendToCourier(_: string, form: FormData): Promise<string> {
+  await requireAdmin();
+  const parcel = parseParcel(form);
+  if (!parcel) return 'Enter a weight up to 100 kg and sizes from 1 to 300 cm.';
+  const message = await bookCourier(text(form, 'id'), parcel);
+  revalidatePath('/admin/orders', 'layout');
+  return message;
 }
 export async function setTracking(form: FormData) {
   await requireAdmin();
@@ -112,8 +122,11 @@ export async function saveSettings(_: string, form: FormData): Promise<string> {
   const values = SETTING_FIELDS.map(([key]) => [key, text(form, key).trim().slice(0, 500)] as const);
   for (const [key, value] of values) {
     if (['codFee', 'codMaxOrder', 'shippingFee', 'freeShippingAt'].includes(key) && !/^\d{1,6}$/.test(value)) return `${key} must be a whole number of rupees.`;
-    if ((/Enabled$/.test(key) || key === 'taxInclusive') && value !== 'true' && value !== 'false') return `${key} must be true or false.`;
-    if (['aiDailyLimit', 'cartReminderHours', 'pointsPer100', 'pointValuePaise', 'minRedeemPoints', 'silverAt', 'goldAt', 'platinumAt', 'referralPoints', 'birthdayPoints'].includes(key) && !/^\d{1,7}$/.test(value)) return `${key} must be a whole number.`;
+    if (isSwitch(key) && value !== 'true' && value !== 'false') return `${key} must be true or false.`;
+    if (['aiDailyLimit', 'cartReminderHours', 'pointsPer100', 'pointValuePaise', 'minRedeemPoints', 'silverAt', 'saleEarlyHours', 'goldAt', 'platinumAt', 'referralPoints', 'birthdayPoints'].includes(key) && !/^\d{1,7}$/.test(value)) return `${key} must be a whole number.`;
+    if (key === 'spendDiscounts' && value && spendSlabs(value).length !== value.split(',').length) return 'Write spend discounts like 2000:5, 4000:10.';
+    if (key === 'spendDiscountBasis' && value !== 'order' && value !== 'past') return 'Spend discounts count order or past.';
+    if (key === 'saleEarlyTier' && !['Iron', 'Gold', 'Platinum'].includes(value)) return 'Choose Iron, Gold or Platinum for early access.';
     if (key === 'aiModel' && value && !/^claude-[a-z0-9-]{3,40}$/.test(value)) return 'The AI model name starts with claude-.';
     if (key === 'gaId' && value && value !== 'off' && !isGaId(value)) return 'The Google Analytics ID looks like G-XXXXXXXXXX, in capitals.';
   }

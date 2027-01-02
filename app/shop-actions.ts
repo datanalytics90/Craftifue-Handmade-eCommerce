@@ -13,6 +13,7 @@ import { formatINR } from '@/lib/money';
 import { notifyAdmin, notifyOrder } from '@/lib/notify';
 import { changeStatus, createOrder, markPaid, OrderError, quote, switchToCod, type CartLine, type Quote, type Shipping } from '@/lib/orders';
 import { sendOrderUpdate } from '@/lib/whatsapp';
+import { getSettings } from '@/lib/settings';
 import { createPaymentOrder, paymentSignatureOk, razorpayKeyId, razorpayReady } from '@/lib/razorpay';
 
 export type PayDetails = { key: string; orderId: string; amount: number; email: string; phone: string; name: string };
@@ -26,7 +27,7 @@ const limited = async (name: string, max: number) => !(await allow(`${name}:${cl
 export async function getQuote(cart: CartLine[], coupon: string, pincode: string, pay: string): Promise<(Quote & { online: boolean }) | null> {
   if (!hasDb() || (await limited('quote', 200))) return null;
   const user = await currentCustomer();
-  return { ...(await quote(cart, { coupon: text(coupon, 40), pincode: text(pincode, 6), method: method(pay), email: user?.email })), online: razorpayReady() };
+  return { ...(await quote(cart, { coupon: text(coupon, 40), pincode: text(pincode, 6), method: method(pay), email: user?.email, userId: user?.id })), online: razorpayReady() };
 }
 
 /** Creates the Razorpay side of an order. Null when Razorpay cannot be reached. */
@@ -66,7 +67,7 @@ export async function placeOrder(input: { cart: CartLine[]; coupon: string; meth
   const user = await currentCustomer();
   try {
     const order = await createOrder({ cart: input.cart, coupon: input.coupon, method: pay, email, shipping, key: input.key, userId: user?.id ?? null });
-    if (input.whatsapp === true) await query('update "Order" set "whatsappOptIn" = true where id = $1', [order.id]);
+    if (input.whatsapp === true && (await getSettings()).whatsappEnabled === 'true') await query('update "Order" set "whatsappOptIn" = true where id = $1', [order.id]);
     if (user) await query(`insert into "Address" (id, "userId", name, phone, line1, line2, landmark, city, state, pincode)
       select $1,$2,$3,$4,$5,$6,$7,$8,$9,$10 where not exists (select 1 from "Address" where "userId" = $2 and line1 = $5 and pincode = $10)`,
       [randomUUID(), user.id, shipping.name, shipping.phone, shipping.line1, shipping.line2, shipping.landmark, shipping.city, shipping.state, shipping.pincode]);
@@ -112,14 +113,6 @@ export async function cancelOrder(token: string): Promise<string> {
   after(() => sendOrderUpdate(o.id));
   revalidatePath('/', 'layout');
   return '';
-}
-
-export async function trackOrder(_: string, form: FormData): Promise<string> {
-  if (!hasDb()) return 'Tracking is not available right now.';
-  if (await limited('track', 20)) return 'Too many tries. Wait 15 minutes.';
-  const [o] = await query<{ accessToken: string }>('select "accessToken" from "Order" where upper(number) = upper($1) and lower(email) = lower($2)', [text(form.get('number'), 30), text(form.get('email'))]);
-  if (!o) return 'No order matches that number and email.';
-  redirect(`/order/${o.accessToken}`);
 }
 
 export async function submitReview(slug: string, _: string, form: FormData): Promise<string> {

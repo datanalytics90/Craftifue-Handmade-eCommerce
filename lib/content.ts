@@ -55,7 +55,7 @@ export const footer = {
   columns: [
     { title: 'Shop', links: ['All products', 'DIY kits', 'Bases and blanks', 'New arrivals'] },
     { title: 'Company', links: ['Our story', 'Makers', 'Reviews', 'Contact'] },
-    { title: 'Support', links: ['FAQ', 'Shipping and delivery', 'Returns and refunds', 'Track an order'] },
+    { title: 'Support', links: ['FAQ', 'Shipping and delivery', 'Returns and refunds'] },
   ],
   policies: ['Privacy policy', 'Terms and conditions', 'Cookie policy'],
 };

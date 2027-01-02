@@ -40,10 +40,10 @@ describe('recommendations', () => {
 describe('rewards and helpers', () => {
   const s = SETTING_DEFAULTS as unknown as Settings;
   it('sets tiers at the PDF thresholds', () => {
-    expect([1999, 2000, 5999, 6000].map((n) => tierFor(n, s))).toEqual(['Silver', 'Gold', 'Gold', 'Platinum']);
+    expect([1999, 2000, 5999, 6000].map((n) => tierFor(n, s))).toEqual(['Iron', 'Gold', 'Gold', 'Platinum']);
   });
   it('gives the tier bonus and never negative points', () => {
-    expect(pointsFor(100000, 'Silver', s)).toBe(50);
+    expect(pointsFor(100000, 'Iron', s)).toBe(50);
     expect(pointsFor(100000, 'Platinum', s)).toBe(60);
     expect(pointsFor(-5, 'Gold', s)).toBe(0);
   });

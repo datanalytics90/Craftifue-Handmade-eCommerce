@@ -1,37 +1,59 @@
 import { hasDb, query } from './db';
 
 /** Values the owner edits in admin > Settings. Money is stored there in rupees. */
-export const SETTING_FIELDS = [
+const ALL_FIELDS = [
+  ['whatsappEnabled', 'WhatsApp on the store (buttons, checkout box, messages) (true or false)'], ['shiprocketEnabled', 'Book couriers with Shiprocket from orders (true or false)'],
   ['ordersEnabled', 'Accept orders (true or false)'], ['codEnabled', 'Cash on delivery (true or false)'], ['codFee', 'COD fee (₹)'], ['codMaxOrder', 'Largest COD order (₹, 0 = no limit)'],
   ['shippingFee', 'Shipping fee (₹)'], ['freeShippingAt', 'Free shipping from (₹, 0 = never)'], ['taxInclusive', 'Prices include GST (true or false)'],
   ['announcement', 'Announcement bar (empty to hide)'], ['supportEmail', 'Support email'], ['supportPhone', 'Support phone'], ['whatsapp', 'WhatsApp number'], ['instagram', 'Instagram address'],
   ['businessName', 'Business name'], ['businessAddress', 'Business address'], ['businessState', 'Business state'], ['gstin', 'GSTIN'],
   ['gaId', 'Google Analytics 4 measurement ID (empty = G-TMDMCRC1C7, off to turn it off)'],
+  ['shiprocketPickup', 'Shiprocket pickup location name (as written in Shiprocket)'],
   ['aiAssistantEnabled', 'Shopping assistant on the store (true or false)'], ['aiModel', 'AI model (empty = automatic: Gemini, then ChatGPT, then Claude, by saved key)'], ['aiDailyLimit', 'AI answers per day before the free finder takes over'],
   ['visualSearchEnabled', 'Photo search (true or false, needs an AI key)'], ['recommendationsEnabled', 'Personalised picks (true or false)'],
   ['cartReminderEnabled', 'Email cart reminders (true or false)'], ['cartReminderHours', 'Hours before the first cart reminder'],
   ['whatsappAutoEnabled', 'Send WhatsApp order updates automatically (true or false)'], ['whatsappTemplate', 'Approved WhatsApp template name'],
+  ['whatsappSupportEnabled', 'Answer WhatsApp messages automatically (true or false)'],
   ['loyaltyEnabled', 'Loyalty points (true or false)'], ['pointsPer100', 'Points earned per ₹100'], ['pointValuePaise', 'Value of one point in paise'], ['minRedeemPoints', 'Fewest points that can be redeemed'],
-  ['silverAt', 'Silver tier from (points earned)'], ['goldAt', 'Gold tier from'], ['platinumAt', 'Platinum tier from'],
+  ['silverAt', 'Iron tier (the first level) from (points earned)'], ['goldAt', 'Gold tier from'], ['platinumAt', 'Platinum tier from'],
+  ['goldDiscount', 'Gold member discount (percent, 0 = none)'], ['goldFreeShipping', 'Gold members ship free (true or false)'],
+  ['platinumDiscount', 'Platinum member discount (percent, 0 = none)'], ['platinumFreeShipping', 'Platinum members ship free (true or false)'],
+  ['spendDiscounts', 'Spend discounts as rupees:percent, such as 2000:5, 4000:10 (empty = none)'],
+  ['spendDiscountBasis', 'Spend discounts count the current order, or past delivered orders (order or past)'],
+  ['saleEarlyHours', 'Hours members get sale codes early (0 = off)'], ['saleEarlyTier', 'Early access starts at tier (Iron, Gold or Platinum)'],
   ['referralPoints', 'Referral points for both people'], ['birthdayPoints', 'Birthday points'],
 ] as const;
+export const SETTING_FIELDS = ALL_FIELDS;
+export const isSwitch = (key: string) => /Enabled$|FreeShipping$|^taxInclusive$/.test(key);
+export const SETTING_CHOICES: Partial<Record<string, string[]>> = { spendDiscountBasis: ['order', 'past'], saleEarlyTier: ['Iron', 'Gold', 'Platinum'] };
 
 /** The store's Google Analytics 4 property. */
 export const GA_ID = 'G-TMDMCRC1C7';
 
 /** Used until the owner saves a value. */
 export const SETTING_DEFAULTS: Record<string, string> = {
-  aiAssistantEnabled: 'true', aiDailyLimit: '200', visualSearchEnabled: 'true', recommendationsEnabled: 'true',
-  cartReminderEnabled: 'false', cartReminderHours: '4', whatsappAutoEnabled: 'false', whatsappTemplate: 'order_update',
+  shiprocketPickup: 'Primary', shiprocketEnabled: 'true', whatsappEnabled: 'false', aiAssistantEnabled: 'true', aiDailyLimit: '200', visualSearchEnabled: 'true', recommendationsEnabled: 'true',
+  cartReminderEnabled: 'false', cartReminderHours: '4', whatsappAutoEnabled: 'false', whatsappTemplate: 'order_update', whatsappSupportEnabled: 'false',
   loyaltyEnabled: 'false', pointsPer100: '5', pointValuePaise: '50', minRedeemPoints: '100',
-  silverAt: '0', goldAt: '2000', platinumAt: '6000', referralPoints: '100', birthdayPoints: '100',
+  silverAt: '0', spendDiscounts: '2000:5, 4000:10', spendDiscountBasis: 'order', saleEarlyHours: '24', saleEarlyTier: 'Iron', goldAt: '2000', platinumAt: '6000', goldDiscount: '0', platinumDiscount: '0', goldFreeShipping: 'false', platinumFreeShipping: 'false', referralPoints: '100', birthdayPoints: '100',
 };
 
-export type Settings = Record<(typeof SETTING_FIELDS)[number][0], string>;
+export type Settings = Record<(typeof ALL_FIELDS)[number][0], string>;
+
+/** How admin > Settings groups the fields. A test checks that every field is in exactly one tab. */
+export const SETTING_TABS: [string, (keyof Settings)[]][] = [
+  ['Orders and payment', ['ordersEnabled', 'codEnabled', 'codFee', 'codMaxOrder', 'taxInclusive']],
+  ['Shipping', ['shippingFee', 'freeShippingAt', 'shiprocketEnabled', 'shiprocketPickup']],
+  ['WhatsApp', ['whatsappEnabled', 'whatsapp', 'whatsappAutoEnabled', 'whatsappTemplate', 'whatsappSupportEnabled']],
+  ['Assistant and search', ['aiAssistantEnabled', 'visualSearchEnabled', 'recommendationsEnabled', 'aiModel', 'aiDailyLimit']],
+  ['Email and marketing', ['cartReminderEnabled', 'cartReminderHours', 'announcement', 'gaId']],
+  ['Rewards and discounts', ['loyaltyEnabled', 'pointsPer100', 'pointValuePaise', 'minRedeemPoints', 'silverAt', 'goldAt', 'platinumAt', 'goldDiscount', 'goldFreeShipping', 'platinumDiscount', 'platinumFreeShipping', 'spendDiscounts', 'spendDiscountBasis', 'saleEarlyHours', 'saleEarlyTier', 'referralPoints', 'birthdayPoints']],
+  ['Business details', ['businessName', 'businessAddress', 'businessState', 'gstin', 'supportEmail', 'supportPhone', 'instagram']],
+];
 
 export async function getSettings(): Promise<Settings> {
   const rows = hasDb() ? await query<{ key: string; value: string }>('select key, value from "Setting"') : [];
-  const all = { ...Object.fromEntries(SETTING_FIELDS.map(([k]) => [k, SETTING_DEFAULTS[k] ?? ''])), ...Object.fromEntries(rows.map((r) => [r.key, r.value])) } as Settings;
+  const all = { ...Object.fromEntries(ALL_FIELDS.map(([k]) => [k, SETTING_DEFAULTS[k] ?? ''])), ...Object.fromEntries(rows.map((r) => [r.key, r.value])) } as Settings;
   // An empty saved box means the store's own property; "off" is not a valid ID, so nothing loads.
   return { ...all, gaId: all.gaId || GA_ID };
 }

@@ -5,6 +5,8 @@ import { find, type Item, type Pick } from './finder';
 import { askGemini, GEMINI_MODEL } from './gemini';
 import { askOpenAi, OPENAI_MODEL } from './openai';
 import { allow } from './limit';
+import { spendSlabs } from './loyalty';
+import { redact } from './tracking';
 import { formatINR } from './money';
 import { getSettings, type Settings } from './settings';
 
@@ -53,6 +55,7 @@ async function policies(s: Settings) {
   const pages = await query<{ title: string; body: string }>(`select title, body from "ContentPage" where slug in ('shipping', 'returns') order by slug limit 2`);
   return [
     `Shipping fee ₹${s.shippingFee || 0}, free from ₹${s.freeShippingAt || 0} (0 means never). Cash on delivery: ${s.codEnabled === 'true' ? 'available' : 'not available'}.`,
+    ...spendSlabs(s.spendDiscounts).map((x) => `Automatic ${x.percent}% discount when ${s.spendDiscountBasis === 'past' ? 'past delivered orders total' : 'the order is'} ${formatINR(x.from)} or more.`),
     ...faqs.map((f) => `Q: ${f.question}\nA: ${f.answer}`), ...pages.map((p) => `${p.title}\n${p.body.slice(0, 2000)}`),
   ].join('\n');
 }
@@ -100,7 +103,9 @@ async function askAi(turns: Turn[], photo: Photo | null, items: { details: strin
 }
 
 /** AI when a key is set and today's limit allows it; otherwise the free finder. Every question is kept for the owner to review. */
-export async function ask(session: string, turns: Turn[], photo: Photo | null): Promise<Reply> {
+export async function ask(session: string, said: Turn[], photo: Photo | null): Promise<Reply> {
+  // Email addresses never reach an AI provider or the question log.
+  const turns = said.map((t) => ({ ...t, text: redact(t.text) }));
   const s = await getSettings();
   const items = await catalogueItems();
   const question = turns.at(-1)?.text ?? '';

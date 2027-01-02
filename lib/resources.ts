@@ -1,16 +1,17 @@
 // The admin tables that share one list-and-form editor. Table and column names come only from here.
 import { paise, whole, imageOk } from './admin';
 
-export type Field = { name: string; label: string; type: 'text' | 'textarea' | 'number' | 'rupees' | 'check' | 'select' | 'image'; options?: string[]; required?: boolean };
+export type Field = { name: string; label: string; type: 'text' | 'textarea' | 'number' | 'rupees' | 'check' | 'select' | 'image' | 'datetime'; options?: string[]; required?: boolean; off?: boolean };
 export type Resource = { table: string; title: string; note?: string; order: string; show: string; fields: Field[]; stamp?: string };
 
 export const resources: Record<string, Resource> = {
-  coupons: { table: 'Coupon', title: 'Coupons', order: 'code', show: 'code', note: 'Percent coupons use a whole number such as 10. Money fields are in rupees; 0 means no limit.', fields: [
+  coupons: { table: 'Coupon', title: 'Coupons', order: 'code', show: 'code', note: 'Percent coupons use a whole number such as 10. Money fields are in rupees; 0 means no limit. Dates are Indian time; leave them empty for no start or end. A code with a start date and "Offer early to members" ticked opens to members first.', fields: [
     { name: 'code', label: 'Code', type: 'text', required: true }, { name: 'description', label: 'Description', type: 'text' },
     { name: 'type', label: 'Type', type: 'select', options: ['PERCENT', 'FLAT', 'FREE_SHIPPING'] },
     { name: 'value', label: 'Value (percent, or rupees for FLAT)', type: 'number' }, { name: 'minSubtotal', label: 'Minimum order (₹)', type: 'rupees' },
     { name: 'maxDiscount', label: 'Largest discount (₹)', type: 'rupees' }, { name: 'usageLimit', label: 'Total uses', type: 'number' },
-    { name: 'perUserLimit', label: 'Uses per customer', type: 'number' }, { name: 'active', label: 'Active', type: 'check' },
+    { name: 'perUserLimit', label: 'Uses per customer', type: 'number' }, { name: 'startsAt', label: 'Starts', type: 'datetime' }, { name: 'endsAt', label: 'Ends', type: 'datetime' },
+    { name: 'showOnSite', label: 'Offer early to members', type: 'check', off: true }, { name: 'active', label: 'Active', type: 'check' },
   ] },
   banners: { table: 'Banner', title: 'Homepage banners', order: 'placement, "sortOrder"', show: 'title', note: 'A banner appears on the homepage once it has a photo. The first HERO banner replaces the top picture and headline.', fields: [
     { name: 'placement', label: 'Placement', type: 'select', options: ['HERO', 'PROMO', 'GALLERY'] }, { name: 'title', label: 'Title', type: 'text', required: true },
@@ -41,6 +42,11 @@ export function parseResource(r: Resource, form: FormData): { values?: unknown[]
     else if (f.type === 'rupees') {
       if (!raw) { values.push(f.name === 'fee' ? null : 0); continue; }
       const n = paise(raw); if (n === null) return { error: `${f.label} must be an amount.` }; values.push(n);
+    } else if (f.type === 'datetime') {
+      if (!raw) { values.push(null); continue; }
+      const when = new Date(`${raw}:00+05:30`);
+      if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(raw) || Number.isNaN(when.getTime())) return { error: `${f.label} is not a date and time.` };
+      values.push(when.toISOString());
     } else if (f.type === 'select') { if (!f.options!.includes(raw)) return { error: `Choose ${f.label.toLowerCase()}.` }; values.push(raw); }
     else if (f.type === 'image' && !imageOk(raw)) return { error: 'Upload a photo or use an https:// address.' };
     else if (f.name === 'href' && !LINK.test(raw)) return { error: 'The link must start with / or https://.' };
@@ -51,6 +57,8 @@ export function parseResource(r: Resource, form: FormData): { values?: unknown[]
     const value = r.fields.findIndex((f) => f.name === 'value');
     if (values[type] === 'PERCENT' && (values[value] as number) > 90) return { error: 'A percent coupon can be 90 at most.' };
     if (values[type] === 'FLAT') values[value] = (values[value] as number) * 100;
+    const [start, end] = ['startsAt', 'endsAt'].map((n) => values[r.fields.findIndex((f) => f.name === n)] as string | null);
+    if (start && end && end <= start) return { error: 'Ends must be after Starts.' };
   }
   return { values };
 }
