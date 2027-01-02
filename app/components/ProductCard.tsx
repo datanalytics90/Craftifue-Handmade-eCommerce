@@ -5,6 +5,8 @@ import { addLine } from '@/lib/cart';
 import type { Product } from '@/lib/filter';
 import { discountPercent, formatINR } from '@/lib/money';
 import { productPhoto } from '@/lib/photos';
+import { track } from '@/lib/track';
+import { CompareButton, SaveButton } from './Extras';
 import { useCart } from './useCart';
 
 export default function ProductCard({ product: p }: { product: Product }) {
@@ -24,10 +26,11 @@ export default function ProductCard({ product: p }: { product: Product }) {
             {off && <span><s>{formatINR(p.mrp!)}</s> {off}% off</span>}
           </p>
           <button className="pill pill-ink small" disabled={p.stock === 0} aria-label={`Add ${p.name} to cart`}
-            onClick={() => { update((c) => addLine(c, p.slug, 1)); setAdded(true); setTimeout(() => setAdded(false), 1500); }}>
+            onClick={() => { update((c) => addLine(c, p.slug, 1)); track('add_to_cart', p.slug); setAdded(true); setTimeout(() => setAdded(false), 1500); }}>
             <span aria-live="polite">{p.stock === 0 ? 'Sold out' : added ? 'Added' : 'Add'}</span>
           </button>
         </div>
+        <div className="card-tools"><SaveButton slug={p.slug} /><CompareButton slug={p.slug} /></div>
       </div>
     </li>
   );

@@ -9,6 +9,7 @@ import Header from './components/Header';
 import Marquee from './components/Marquee';
 import Icon from './components/Icon';
 import Products from './components/Products';
+import { Picks } from './components/Extras';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
@@ -67,6 +68,8 @@ export default async function Home() {
           {strip.map((b) => <Link key={b.id} href={b.href}><img src={b.image} alt="" loading="lazy" /><b>{b.title}</b>{b.subtitle && <span>{b.subtitle}</span>}</Link>)}
         </section>
       )}
+
+      <Picks />
 
       <section className="feature">
         <img className="cover" src={photos.feature} alt="" loading="lazy" />

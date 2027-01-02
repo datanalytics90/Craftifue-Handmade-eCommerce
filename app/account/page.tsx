@@ -6,6 +6,7 @@ import { query } from '@/lib/db';
 import { formatINR } from '@/lib/money';
 import { customerSignOut } from '../account-actions';
 import Shell from '../components/Shell';
+import Rewards from './Rewards';
 
 export const metadata: Metadata = { title: 'Your account | Craftifue', robots: { index: false } };
 
@@ -21,6 +22,7 @@ export default async function Account() {
         <p>{user.name}<br />{user.email}</p>
         <h2>Your orders</h2>
         {orders.length ? <ul className="mini">{orders.map((o) => <li key={o.number}><span><Link href={`/order/${o.accessToken}`}>{o.number}</Link><br />{o.createdAt.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}, {o.status.toLowerCase().replace('_', ' ')}</span><b>{formatINR(o.total)}</b></li>)}</ul> : <p>No orders yet. Orders you place while signed in appear here.</p>}
+        <Rewards userId={user.id} />
         <form action={customerSignOut}><button className="pill pill-ink">Sign out</button></form>
       </div>
     </Shell>

@@ -2,8 +2,10 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
-import { signInCustomer, signOutCustomer, signUp } from '@/lib/auth';
-import { hasDb } from '@/lib/db';
+import { revalidatePath } from 'next/cache';
+import { currentCustomer, signInCustomer, signOutCustomer, signUp } from '@/lib/auth';
+import { redeem } from '@/lib/loyalty';
+import { hasDb, query } from '@/lib/db';
 import { allow, clientIp } from '@/lib/limit';
 import { notifyAdmin } from '@/lib/notify';
 import { emailReady, MIN_PASSWORD, resetPassword, sendReset } from '@/lib/reset';
@@ -33,6 +35,8 @@ export async function customerSignUp(_: Result, form: FormData): Promise<Result>
   if (passwordError(password)) return { error: passwordError(password) };
   if (!(await allow(`signup:${await ip()}`, 5, 900))) return { error: WAIT };
   if (!(await signUp(name, email, password))) return { error: 'Could not create an account with that email. Try signing in or resetting your password.' };
+  const ref = text(form, 'ref').trim();
+  if (/^[0-9a-f]{10}$/.test(ref)) await query('update "User" set "referredBy" = (select id from "User" where "referralCode" = $2) where lower(email) = $1', [email.trim().toLowerCase(), ref]);
   after(() => notifyAdmin('New customer account', [['Name', name], ['Email', email.trim()]], email.trim()));
   redirect('/account');
 }
@@ -62,4 +66,23 @@ export async function chooseNewPassword(_: Result, form: FormData): Promise<Resu
   const area = await resetPassword(text(form, 'token'), password);
   if (!area) return { error: 'This link has expired or was already used. Ask for a new one.' };
   return { done: 'Password changed.', next: area === 'admin' ? '/admin/login' : '/sign-in' };
+}
+
+export async function redeemPoints(_: Result, form: FormData): Promise<Result> {
+  const user = await currentCustomer();
+  if (!user) return { error: 'Sign in again.' };
+  if (!(await allow(`redeem:${user.id}`, 10, 900))) return { error: WAIT };
+  const { code, error } = await redeem(user, Number(form.get('points')));
+  revalidatePath('/account');
+  return code ? { done: `Your code is ${code}. Use it at checkout within 90 days.` } : { error };
+}
+
+export async function saveBirthday(_: Result, form: FormData): Promise<Result> {
+  const user = await currentCustomer();
+  const day = text(form, 'birthday');
+  if (!user || !/^(19|20)\d\d-\d\d-\d\d$/.test(day) || Number.isNaN(Date.parse(day))) return { error: 'Choose a date.' };
+  // Set once, so the birthday points cannot be collected twice by moving the date.
+  const set = await query('update "User" set birthday = $2 where id = $1 and birthday is null returning id', [user.id, day]);
+  revalidatePath('/account');
+  return set.length ? { done: 'Saved.' } : { error: 'Your birthday is already saved. Contact us to change it.' };
 }

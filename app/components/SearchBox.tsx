@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { suggest } from '@/lib/listing';
 import { formatINR } from '@/lib/money';
 import { productPhoto } from '@/lib/photos';
+import { track } from '@/lib/track';
 import { useCatalog } from './Catalog';
 
 /** Search icon that opens a product autocomplete (arrow keys, Enter, Escape). */
@@ -25,7 +26,7 @@ export default function SearchBox() {
   }, [open]);
 
   const close = () => { setOpen(false); setQ(''); setActive(-1); };
-  const go = (url: string) => { close(); router.push(url); };
+  const go = (url: string) => { track('search', '', q.trim().slice(0, 100)); if (url.startsWith('/product/')) track('search_click', url.slice(9)); close(); router.push(url); };
 
   function onKey(e: React.KeyboardEvent) {
     if (e.key === 'Escape') { close(); button.current?.focus(); }
@@ -53,7 +54,7 @@ export default function SearchBox() {
           <ul id="search-results" role="listbox" aria-label="Suggestions">
             {hits.map((p, i) => (
               <li key={p.slug} id={`hit-${i}`} role="option" aria-selected={i === active}>
-                <Link href={`/product/${p.slug}`} onClick={close} tabIndex={-1}>
+                <Link href={`/product/${p.slug}`} onClick={() => { track('search', '', q.trim().slice(0, 100)); track('search_click', p.slug); close(); }} tabIndex={-1}>
                   <img src={productPhoto(p)} alt="" /><span>{p.name}<small>{p.category}</small></span><b>{formatINR(p.price)}</b>
                 </Link>
               </li>

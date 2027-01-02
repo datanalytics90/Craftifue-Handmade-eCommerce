@@ -13,6 +13,8 @@ import Footer from './components/Footer';
 import SiteAnalytics from './components/SiteAnalytics';
 import GoogleAnalytics from './components/GoogleAnalytics';
 import JsonLd from './components/JsonLd';
+import Assistant from './components/Assistant';
+import { CompareBar } from './components/Extras';
 import { siteUrl } from '@/lib/mail';
 import { photos } from '@/lib/photos';
 
@@ -34,7 +36,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <a className="skip" href="#main">Skip to content</a>
         {announcement && <Chrome><p className="announce">{announcement}</p></Chrome>}
-        <CatalogProvider products={await getCatalog()}>{children}</CatalogProvider>
+        <CatalogProvider products={await getCatalog()}>
+          {children}
+          <Chrome><CompareBar /><Assistant /></Chrome>
+        </CatalogProvider>
         <Chrome><Footer /></Chrome>
         <SiteAnalytics />
         <GoogleAnalytics id={gaId} />

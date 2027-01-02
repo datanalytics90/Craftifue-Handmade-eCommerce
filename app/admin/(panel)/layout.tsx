@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
 import { logout } from '../actions';
 
-const menu = [['/admin', 'Dashboard'], ['/admin/orders', 'Orders'], ['/admin/returns', 'Returns'], ['/admin/products', 'Products'], ['/admin/categories', 'Categories'],
+const menu = [['/admin', 'Dashboard'], ['/admin/analytics', 'Analytics'], ['/admin/assistant', 'Assistant'], ['/admin/rewards', 'Rewards'], ['/admin/orders', 'Orders'], ['/admin/returns', 'Returns'], ['/admin/products', 'Products'], ['/admin/categories', 'Categories'],
   ['/admin/customers', 'Customers'], ['/admin/manage/coupons', 'Coupons'], ['/admin/manage/banners', 'Banners'], ['/admin/manage/pages', 'Pages'], ['/admin/manage/faq', 'FAQ'],
   ['/admin/reviews', 'Reviews'], ['/admin/carts', 'Saved carts'], ['/admin/messages', 'Messages'], ['/admin/manage/pincodes', 'Delivery pincodes'], ['/admin/settings', 'Settings'], ['/', 'View store']];
 

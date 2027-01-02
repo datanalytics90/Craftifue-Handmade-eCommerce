@@ -20,11 +20,19 @@ export default function AccountForm({ action, fields, submit }: {
     <form method="post" className="stack" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); startTransition(() => run(data)); }}>
       {fields.map((key) => <Field key={key} name={key === 'newPassword' ? 'password' : key} {...FIELDS[key]} />)}
       {fields.includes('confirm') && <TokenField />}
+      <RefField />
       <p role="alert" className="error">{state.error}</p>
       <p role="status">{state.done}{state.next && <> <Link href={state.next}>Sign in</Link></>}</p>
       {!state.next && <button className="pill pill-ink" disabled={busy}>{submit}</button>}
     </form>
   );
+}
+
+/** Carries a friend's referral code from the sign-up link. Ignored by other forms. */
+function RefField() {
+  const [ref, setRef] = useState('');
+  useEffect(() => setRef(new URLSearchParams(window.location.search).get('ref') ?? ''), []);
+  return ref ? <input type="hidden" name="ref" value={ref} /> : null;
 }
 
 /** Takes the reset token from the address bar, then removes it from history. */

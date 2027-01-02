@@ -7,6 +7,8 @@ import ImageField from './ImageField';
 export type Values = {
   name: string; categoryId: string; summary: string; description: string; image: string;
   active: boolean; bestseller: boolean; isNew: boolean;
+  material: string; dimensions: string; care: string; pairsWith: string;
+  customRequired: boolean; customLabel: string; customColours: string; customDesigns: string;
   variants: { id: string; name: string; price: number; mrp: number; stock: number }[];
 };
 
@@ -23,6 +25,17 @@ export default function ProductForm({ id, product: p, categories }: { id: string
       </select></label>
       <label>Short summary<input name="summary" defaultValue={p?.summary} /></label>
       <label>Description<textarea name="description" rows={6} defaultValue={p?.description} /></label>
+      <label>Material<input name="material" defaultValue={p?.material} /></label>
+      <label>Size<input name="dimensions" defaultValue={p?.dimensions} placeholder="such as 25 cm round" /></label>
+      <label>Care<input name="care" defaultValue={p?.care} /></label>
+      <label>Goes well with (product address names, comma separated)<input name="pairsWith" defaultValue={p?.pairsWith} placeholder="such as round-coaster-base, acrylic-colour-set" /></label>
+      <fieldset>
+        <legend>Personalisation</legend>
+        <label>Colours shoppers can choose (comma separated)<input name="customColours" defaultValue={p?.customColours} placeholder="Red, Blue, Gold" /></label>
+        <label>Designs shoppers can choose (comma separated)<input name="customDesigns" defaultValue={p?.customDesigns} placeholder="Floral, Geometric" /></label>
+        <label>Text box label<input name="customLabel" defaultValue={p?.customLabel} placeholder="Name to write on it" /></label>
+        <label className="check"><input type="checkbox" name="customRequired" defaultChecked={p?.customRequired} /> Ask the shopper for text</label>
+      </fieldset>
       <ImageField initial={p?.image ?? ''} />
       <fieldset>
         <legend>Options, price in ₹ and stock</legend>
