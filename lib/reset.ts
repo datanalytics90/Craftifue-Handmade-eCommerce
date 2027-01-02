@@ -28,7 +28,9 @@ export async function resetPassword(token: string, password: string): Promise<'a
   const [user] = await query<{ role: string }>(`
     with used as (update "PasswordReset" set "usedAt" = (now() at time zone 'utc')
       where id = $1 and "usedAt" is null and "expiresAt" > (now() at time zone 'utc') returning "userId"),
-    changed as (update "User" set "passwordHash" = $2 where id in (select "userId" from used) and not blocked returning id, role),
+    changed as (update "User" set "passwordHash" = $2,
+      mobile = case when "emailVerifiedAt" is null then null else mobile end, "emailVerifiedAt" = coalesce("emailVerifiedAt", (now() at time zone 'utc'))
+      where id in (select "userId" from used) and not blocked returning id, role),
     ended as (delete from "Session" where "userId" in (select id from changed))
     select role::text from changed`, [digest(token), await bcrypt.hash(password, 12)]);
   if (!user) return null;

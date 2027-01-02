@@ -139,6 +139,7 @@ export async function saveSettings(_: string, form: FormData): Promise<string> {
     if (key === 'spendDiscounts' && value && spendSlabs(value).length !== value.split(',').length) return 'Write spend discounts like 2000:5, 4000:10.';
     if (key === 'spendDiscountBasis' && value !== 'order' && value !== 'past') return 'Spend discounts count order or past.';
     if (key === 'saleEarlyTier' && !['Iron', 'Gold', 'Platinum'].includes(value)) return 'Choose Iron, Gold or Platinum for early access.';
+    if (key === 'twilioVerifySid' && value && !/^VA[0-9a-f]{32}$/i.test(value)) return 'The Verify service SID starts with VA and is 34 characters.';
     if (key === 'aiModel' && value && !/^claude-[a-z0-9-]{3,40}$/.test(value)) return 'The AI model name starts with claude-.';
     if (key === 'gaId' && value && value !== 'off' && !isGaId(value)) return 'The Google Analytics ID looks like G-XXXXXXXXXX, in capitals.';
   }
