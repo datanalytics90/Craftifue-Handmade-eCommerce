@@ -589,3 +589,10 @@ html { scroll-behavior: smooth; }
 .nudge { font: 600 13px var(--ui); color: #a8482a; }
 
 .offer-badge { align-self: flex-start; display: inline-block; padding: 4px 10px; border-radius: 99px; background: var(--terracotta); color: #fff; font: 700 12px var(--ui); }
+
+/* The home row has five cards. Narrower grids show four, so none is left on its own. */
+@media (max-width: 1023px) { .products .grid > :nth-child(5) { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .products .card-image img { animation: breathe 9s ease-in-out infinite; }
+  .products .card:nth-child(2n) .card-image img { animation-delay: -4.5s; }
+}
