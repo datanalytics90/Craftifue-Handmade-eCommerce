@@ -13,7 +13,7 @@ export const shiprocketReady = () => !!(process.env.SHIPROCKET_EMAIL && process.
 
 export type Parcel = { weight: number; length: number; breadth: number; height: number };
 type Order = { id: string; number: string; email: string; status: string; paymentStatus: string; paymentMethod: string; shipping: Shipping; subtotal: number; discount: number;
-  shippingFee: number; codFee: number; tax: number; taxInclusive: boolean; total: number; accessToken: string; trackingNumber: string; createdAt: Date };
+  shippingFee: number; codFee: number; giftFee?: number; tax: number; taxInclusive: boolean; total: number; accessToken: string; trackingNumber: string; createdAt: Date };
 type Item = { name: string; variantName: string; sku: string; quantity: number; price: number; hsn: string };
 
 const rs = (paise: number) => paise / 100;
@@ -38,7 +38,7 @@ export function orderPayload(o: Order, items: Item[], pickup: string, parcel: Pa
     })),
     payment_method: o.paymentMethod === 'COD' && o.paymentStatus !== 'PAID' ? 'COD' : 'Prepaid',
     sub_total: rs(o.subtotal), total_discount: rs(o.discount), shipping_charges: rs(o.shippingFee),
-    transaction_charges: rs(o.codFee + (o.taxInclusive ? 0 : o.tax)), giftwrap_charges: 0,
+    transaction_charges: rs(o.codFee + (o.taxInclusive ? 0 : o.tax)), giftwrap_charges: rs(o.giftFee ?? 0),
     ...parcel,
   };
 }

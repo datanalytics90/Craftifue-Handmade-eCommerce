@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { ecommerce, gaEvent, purchase } from '@/lib/ga';
 import { formatINR } from '@/lib/money';
 import type { Quote, Shipping } from '@/lib/orders';
 import { getQuote, placeOrder } from '../shop-actions';
@@ -23,6 +24,8 @@ export default function CheckoutForm({ email: saved, address, whatsappOn }: { em
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [whatsapp, setWhatsapp] = useState(false);
+  const [gift, setGift] = useState(false);
+  const [giftMessage, setGiftMessage] = useState('');
   const key = useRef('');
   const pincode = form.pincode?.length === 6 ? form.pincode : '';
   const cartJson = JSON.stringify(cart);
@@ -30,13 +33,20 @@ export default function CheckoutForm({ email: saved, address, whatsappOn }: { em
   useEffect(() => {
     if (!ready || busy) return;
     let current = true;
-    getQuote(JSON.parse(cartJson), code, pincode, method).then((next) => {
+    getQuote(JSON.parse(cartJson), code, pincode, method, gift).then((next) => {
       if (!current) return;
       setQ(next);
       if (next && !next.online && method === 'RAZORPAY') setMethod('COD');
     });
     return () => { current = false; };
-  }, [ready, busy, cartJson, code, pincode, method]);
+  }, [ready, busy, cartJson, code, pincode, method, gift]);
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (!q?.ordering || !q.lines.length || started.current) return;
+    started.current = true;
+    void gaEvent('begin_checkout', ecommerce(q.lines));
+  }, [q]);
 
   if (!ready || (!q && cart.length)) return <div className="section tight"><p>Loading your order…</p></div>;
   if (!q || !cart.length) return <div className="section tight empty"><p>Your cart is empty.</p><Link className="pill pill-ink" href="/shop">Browse the shop</Link></div>;
@@ -48,11 +58,13 @@ export default function CheckoutForm({ email: saved, address, whatsappOn }: { em
     setError('');
     key.current ||= crypto.randomUUID();
     const { email, ...shipping } = form;
-    const result = await placeOrder({ cart, coupon: code, method, email: email ?? '', shipping: shipping as Shipping, key: key.current, whatsapp }).catch(() => ({ error: 'Connection lost. Press the button again; you will not be charged twice.' }));
+    const result = await placeOrder({ cart, coupon: code, method, email: email ?? '', shipping: shipping as Shipping, key: key.current, whatsapp, gift: gift ? { message: giftMessage } : undefined }).catch(() => ({ error: 'Connection lost. Press the button again; you will not be charged twice.' }));
     if ('error' in result) { setError(result.error); setBusy(false); return; }
     update(() => []);
-    if (result.pay) await pay(result.token, result.pay);
-    else window.location.assign(`/order/${result.token}`);
+    // Order pages send nothing to Analytics (their address is private), so the sale is reported from here.
+    const sale = purchase(result.number, q!);
+    if (result.pay) await pay(result.token, result.pay, () => gaEvent('purchase', sale));
+    else { if (method === 'COD') await gaEvent('purchase', sale); window.location.assign(`/order/${result.token}`); }
   }
 
   const noMethod = !q.online && !q.codOk;
@@ -68,6 +80,10 @@ export default function CheckoutForm({ email: saved, address, whatsappOn }: { em
           </label>
         ))}
         {whatsappOn && <label className="choice"><input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} /> Send me order updates on WhatsApp</label>}
+        {q.giftOffer !== null && <>
+          <label className="choice"><input type="checkbox" checked={gift} onChange={(e) => setGift(e.target.checked)} /> Gift wrap this order {q.giftOffer ? `(${formatINR(q.giftOffer)})` : '(free)'}</label>
+          {gift && <label className="field">Message for the gift card (optional)<textarea rows={3} maxLength={200} value={giftMessage} onChange={(e) => setGiftMessage(e.target.value)} /></label>}
+        </>}
         <h2>Payment</h2>
         {q.online && <label className="choice"><input type="radio" name="method" checked={method === 'RAZORPAY'} onChange={() => setMethod('RAZORPAY')} /> UPI, card, net banking or wallet</label>}
         {q.codOk && <label className="choice"><input type="radio" name="method" checked={method === 'COD'} onChange={() => setMethod('COD')} /> Cash on delivery</label>}
@@ -88,6 +104,7 @@ export default function CheckoutForm({ email: saved, address, whatsappOn }: { em
           {q.memberDiscount > 0 && <div><dt>{q.discountLabel}</dt><dd>−{formatINR(q.memberDiscount)}</dd></div>}
           <div><dt>Shipping</dt><dd>{q.shippingFee ? formatINR(q.shippingFee) : 'Free'}</dd></div>
           {q.codFee > 0 && <div><dt>Cash on delivery fee</dt><dd>{formatINR(q.codFee)}</dd></div>}
+          {q.giftFee > 0 && <div><dt>Gift wrap</dt><dd>{formatINR(q.giftFee)}</dd></div>}
           <div><dt>{q.taxInclusive ? 'GST included' : 'GST'}</dt><dd>{formatINR(q.tax)}</dd></div>
           <div className="grand"><dt>Total</dt><dd>{formatINR(q.total)}</dd></div>
         </dl>

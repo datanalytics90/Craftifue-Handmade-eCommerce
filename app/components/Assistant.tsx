@@ -1,4 +1,5 @@
 'use client';
+import { ecommerce, gaEvent } from '@/lib/ga';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -91,7 +92,7 @@ export default function Assistant() {
                         <small>{pick.why}</small>
                         <span className="pick-actions">
                           {p.custom?.required || (p.variants?.length ?? 0) > 1 ? <Link className="link" href={`/product/${p.slug}`} onClick={() => setOpen(false)}>Choose options</Link>
-                            : <button type="button" className="link" onClick={(e) => { update((c) => addLine(c, p.slug, 1)); track('add_to_cart', p.slug, 'assistant'); dispatchEvent(new CustomEvent('craftifue-added', { detail: e.currentTarget })); }}>Add to cart</button>}
+                            : <button type="button" className="link" onClick={(e) => { update((c) => addLine(c, p.slug, 1)); track('add_to_cart', p.slug, 'assistant'); void gaEvent('add_to_cart', ecommerce([{ ...p, quantity: 1 }])); dispatchEvent(new CustomEvent('craftifue-added', { detail: e.currentTarget })); }}>Add to cart</button>}
                           <CompareButton slug={p.slug} />
                         </span>
                       </div>

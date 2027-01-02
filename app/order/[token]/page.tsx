@@ -15,14 +15,14 @@ const when = (d: Date) => d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', 
 
 export default async function OrderPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const [o] = hasDb() ? await query<{ id: string; number: string; status: string; paymentStatus: string; paymentMethod: string; userId: string | null; subtotal: number; discount: number; shippingFee: number; codFee: number; tax: number; taxInclusive: boolean; total: number; shipping: Shipping; courier: string; trackingNumber: string; trackingUrl: string }>(
+  const [o] = hasDb() ? await query<{ id: string; number: string; status: string; paymentStatus: string; paymentMethod: string; userId: string | null; subtotal: number; discount: number; shippingFee: number; codFee: number; giftFee?: number; giftMessage?: string; tax: number; taxInclusive: boolean; total: number; shipping: Shipping; courier: string; trackingNumber: string; trackingUrl: string }>(
     'select * from "Order" where "accessToken" = $1', [token]) : [];
   if (!o) notFound();
   const items = await query<{ id: string; name: string; variantName: string; quantity: number; price: number; customization: string }>('select * from "OrderItem" where "orderId" = $1', [o.id]);
   const events = await query<{ id: string; status: string; createdAt: Date }>('select id, status::text, "createdAt" from "OrderEvent" where "orderId" = $1 order by "createdAt"', [o.id]);
   const user = await currentCustomer();
   const sums: [string, string][] = [['Subtotal', formatINR(o.subtotal)], ...(o.discount ? [['Discount', `−${formatINR(o.discount)}`] as [string, string]] : []),
-    ['Shipping', o.shippingFee ? formatINR(o.shippingFee) : 'Free'], ...(o.codFee ? [['Cash on delivery fee', formatINR(o.codFee)] as [string, string]] : []), [o.taxInclusive ? 'GST included' : 'GST', formatINR(o.tax)]];
+    ['Shipping', o.shippingFee ? formatINR(o.shippingFee) : 'Free'], ...(o.codFee ? [['Cash on delivery fee', formatINR(o.codFee)] as [string, string]] : []), ...(o.giftFee ? [['Gift wrap', formatINR(o.giftFee)] as [string, string]] : []), [o.taxInclusive ? 'GST included' : 'GST', formatINR(o.tax)]];
   return (
     <Shell crumbs={[['Order ' + o.number]]}>
       {!['PENDING_PAYMENT', 'CANCELLED'].includes(o.status) && <Track type="purchase" once={o.number} />}

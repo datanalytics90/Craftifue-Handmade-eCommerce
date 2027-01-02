@@ -16,7 +16,7 @@ export default async function Order({ params }: { params: Promise<{ id: string }
   await requireAdmin();
   const settings = await getSettings();
   const { id } = await params;
-  const [o] = await query<{ id: string; number: string; email: string; total: number; shippingFee: number; codFee: number; discount: number; couponCode: string | null; status: string; paymentStatus: string; paymentMethod: string; shipping: Shipping; courier: string; trackingNumber: string; trackingUrl: string; notes: string; accessToken: string; whatsappOptIn: boolean }>('select * from "Order" where id = $1', [id]);
+  const [o] = await query<{ id: string; number: string; email: string; total: number; shippingFee: number; codFee: number; discount: number; couponCode: string | null; status: string; paymentStatus: string; paymentMethod: string; shipping: Shipping; courier: string; trackingNumber: string; trackingUrl: string; notes: string; accessToken: string; whatsappOptIn: boolean; giftWrap?: boolean; giftMessage?: string; giftFee?: number }>('select * from "Order" where id = $1', [id]);
   if (!o) notFound();
   const items = await query<{ id: string; name: string; variantName: string; sku: string; quantity: number; price: number; customization: string }>('select * from "OrderItem" where "orderId" = $1', [id]);
   const payments = await query<{ id: string; razorpayPaymentId: string; status: string; amount: number }>('select * from "Payment" where "orderId" = $1', [id]);
@@ -33,6 +33,7 @@ export default async function Order({ params }: { params: Promise<{ id: string }
             <h2>Items</h2>
           <div className="scroll"><table><tbody>{items.map((i) => <tr key={i.id}><td>{i.name}<br /><small>{i.variantName}, {i.sku}</small>{i.customization && <p>Personalisation: {i.customization}</p>}</td><td>× {i.quantity}</td><td>{formatINR(i.price * i.quantity)}</td></tr>)}</tbody></table></div>
           <p>{o.paymentMethod}, {o.paymentStatus}. Total {formatINR(o.total)} (shipping {formatINR(o.shippingFee)}, COD fee {formatINR(o.codFee)}, discount {formatINR(o.discount)}{o.couponCode && ` with ${o.couponCode}`}).</p>
+          {o.giftWrap && <p><b>Gift wrap this order</b> ({formatINR(o.giftFee ?? 0)}).{o.giftMessage && ` Card message: “${o.giftMessage}”`}</p>}
           </section>
           <section className="card-a">
             <h2>Status</h2>

@@ -8,6 +8,9 @@ const ALL_FIELDS = [
   ['announcement', 'Announcement bar (empty to hide)'], ['supportEmail', 'Support email'], ['supportPhone', 'Support phone'], ['whatsapp', 'WhatsApp number'], ['instagram', 'Instagram address'],
   ['businessName', 'Business name'], ['businessAddress', 'Business address'], ['businessState', 'Business state'], ['gstin', 'GSTIN'],
   ['gaId', 'Google Analytics 4 measurement ID (empty = G-TMDMCRC1C7, off to turn it off)'],
+  ['giftWrapEnabled', 'Offer gift wrap and a message at checkout (true or false)'], ['giftWrapFee', 'Gift wrap fee (₹, 0 = free)'],
+  ['deliveryCheckEnabled', 'Pincode delivery check on product pages (true or false)'], ['stockAlertsEnabled', '"Notify me" on sold-out products (true or false, needs email)'],
+  ['merchantFeedEnabled', 'Google Merchant Center product feed at /feed/google.xml (true or false)'],
   ['googleVerification', 'Google Search Console verification (paste the meta tag or its code)'],
   ['shiprocketPickup', 'Shiprocket pickup location name (as written in Shiprocket)'],
   ['aiAssistantEnabled', 'Shopping assistant on the store (true or false)'], ['aiModel', 'AI model (empty = automatic: Gemini, then ChatGPT, then Claude, by saved key)'], ['aiDailyLimit', 'AI answers per day before the free finder takes over'],
@@ -37,6 +40,7 @@ export const GA_ID = 'G-TMDMCRC1C7';
 
 /** Used until the owner saves a value. */
 export const SETTING_DEFAULTS: Record<string, string> = {
+  giftWrapEnabled: 'false', giftWrapFee: '49', deliveryCheckEnabled: 'false', stockAlertsEnabled: 'false', merchantFeedEnabled: 'false',
   shiprocketPickup: 'Primary', shiprocketEnabled: 'true', whatsappEnabled: 'false', aiAssistantEnabled: 'true', aiDailyLimit: '200', visualSearchEnabled: 'true', recommendationsEnabled: 'true',
   cartReminderEnabled: 'false', cartReminderHours: '4', whatsappAutoEnabled: 'false', whatsappTemplate: 'order_update', whatsappSupportEnabled: 'false',
   loyaltyEnabled: 'false', pointsPer100: '5', pointValuePaise: '50', minRedeemPoints: '100',
@@ -51,7 +55,8 @@ export type Settings = Record<(typeof ALL_FIELDS)[number][0], string>;
 /** How admin > Settings groups the fields. A test checks that every field is in exactly one tab. */
 export const SETTING_TABS: [string, (keyof Settings)[]][] = [
   ['Orders and payment', ['ordersEnabled', 'codEnabled', 'codFee', 'codMaxOrder', 'taxInclusive']],
-  ['Shipping', ['shippingFee', 'freeShippingAt', 'shiprocketEnabled', 'shiprocketPickup']],
+  ['Shipping', ['shippingFee', 'freeShippingAt', 'shiprocketEnabled', 'shiprocketPickup', 'deliveryCheckEnabled']],
+  ['Extra features', ['giftWrapEnabled', 'giftWrapFee', 'stockAlertsEnabled', 'merchantFeedEnabled']],
   ['WhatsApp', ['whatsappEnabled', 'whatsapp', 'whatsappAutoEnabled', 'whatsappTemplate', 'whatsappSupportEnabled', 'whatsappOrderText', 'whatsappHandoverText']],
   ['Assistant and search', ['aiAssistantEnabled', 'chatGreeting', 'visualSearchEnabled', 'recommendationsEnabled', 'aiModel', 'aiDailyLimit']],
   ['Email and marketing', ['cartReminderEnabled', 'cartReminderHours', 'announcement', 'gaId', 'googleVerification']],

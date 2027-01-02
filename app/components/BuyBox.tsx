@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { addLine, MAX_QTY } from '@/lib/cart';
 import type { Product } from '@/lib/filter';
 import { formatINR } from '@/lib/money';
+import { ecommerce, gaEvent } from '@/lib/ga';
 import { track } from '@/lib/track';
 import { useCart } from './useCart';
 
@@ -31,6 +32,8 @@ export default function BuyBox({ product }: { product: Product }) {
     const custom = [colour && `Colour: ${colour}`, design && `Design: ${design}`, note.trim() && (colour || design ? `Text: ${note.trim()}` : note.trim())].filter(Boolean).join('; ');
     update((c) => addLine(c, product.slug, qty, options.length > 1 ? choice : undefined, custom || undefined));
     track('add_to_cart', product.slug);
+    const option = options.find((v) => v.id === choice);
+    void gaEvent('add_to_cart', ecommerce([{ ...product, price: option?.price ?? product.price, variantName: option?.name, quantity: qty }]));
     dispatchEvent(new CustomEvent('craftifue-added', { detail: e.currentTarget }));
     setMessage('added');
   };

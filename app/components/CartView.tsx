@@ -1,5 +1,7 @@
 'use client';
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
+import { ecommerce, gaEvent } from '@/lib/ga';
 import { cartTotals, lineKey, MAX_QTY, setQty } from '@/lib/cart';
 import { useCatalog } from './Catalog';
 import { formatINR } from '@/lib/money';
@@ -11,6 +13,13 @@ export default function CartView() {
   const { cart, ready, update } = useCart();
   const demoProducts = useCatalog();
   const { lines, subtotal, count } = cartTotals(cart, demoProducts);
+  const sold = lines.map((l) => ({ ...l.product, price: l.price, quantity: l.qty, variantName: l.variant?.name }));
+  const seen = useRef(false);
+  useEffect(() => {
+    if (!ready || !sold.length || seen.current) return;
+    seen.current = true;
+    void gaEvent('view_cart', ecommerce(sold));
+  });
   if (!ready) return <div className="section tight"><p>Loading your cart…</p></div>;
   if (!lines.length) return <div className="section tight empty"><p>Your cart is empty.</p><Link className="pill pill-ink" href="/shop">Browse the shop</Link></div>;
   return (
@@ -28,7 +37,7 @@ export default function CartView() {
                 <output>{qty}</output>
                 <button onClick={() => update((c) => setQty(c, p.slug, qty + 1, line.v))} disabled={qty === MAX_QTY} aria-label="Increase">+</button>
               </div>
-              <button className="link" onClick={() => update((c) => setQty(c, p.slug, 0, line.v))}>Remove</button>
+              <button className="link" onClick={() => { update((c) => setQty(c, p.slug, 0, line.v)); void gaEvent('remove_from_cart', ecommerce([{ ...p, price, quantity: qty, variantName: variant?.name }])); }}>Remove</button>
             </div>
             <b>{formatINR(total)}</b>
           </li>
