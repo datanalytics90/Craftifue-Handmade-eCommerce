@@ -17,7 +17,7 @@ import { getSettings } from '@/lib/settings';
 import { createPaymentOrder, paymentSignatureOk, razorpayKeyId, razorpayReady } from '@/lib/razorpay';
 
 export type PayDetails = { key: string; orderId: string; amount: number; email: string; phone: string; name: string };
-export type PlaceResult = { error: string } | { token: string; pay: PayDetails | null };
+export type PlaceResult = { error: string } | { token: string; number: string; pay: PayDetails | null };
 type Method = 'RAZORPAY' | 'COD';
 
 const text = (x: unknown, max = 200) => String(x ?? '').trim().slice(0, max);
@@ -72,8 +72,8 @@ export async function placeOrder(input: { cart: CartLine[]; coupon: string; meth
       select $1,$2,$3,$4,$5,$6,$7,$8,$9,$10 where not exists (select 1 from "Address" where "userId" = $2 and line1 = $5 and pincode = $10)`,
       [randomUUID(), user.id, shipping.name, shipping.phone, shipping.line1, shipping.line2, shipping.landmark, shipping.city, shipping.state, shipping.pincode]);
     revalidatePath('/', 'layout');
-    if (order.method === 'COD') { after(() => confirmationMail(order.accessToken)); return { token: order.accessToken, pay: null }; }
-    return { token: order.accessToken, pay: await payDetails(order.id) };
+    if (order.method === 'COD') { after(() => confirmationMail(order.accessToken)); return { token: order.accessToken, number: order.number, pay: null }; }
+    return { token: order.accessToken, number: order.number, pay: await payDetails(order.id) };
   } catch (e) {
     if (e instanceof OrderError) return { error: e.message };
     console.error(e);

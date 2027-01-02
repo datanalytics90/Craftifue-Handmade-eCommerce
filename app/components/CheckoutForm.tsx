@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { ecommerce, gaEvent, purchase } from '@/lib/ga';
 import { formatINR } from '@/lib/money';
 import type { Quote, Shipping } from '@/lib/orders';
 import { getQuote, placeOrder } from '../shop-actions';
@@ -38,6 +39,13 @@ export default function CheckoutForm({ email: saved, address, whatsappOn }: { em
     return () => { current = false; };
   }, [ready, busy, cartJson, code, pincode, method]);
 
+  const started = useRef(false);
+  useEffect(() => {
+    if (!q?.ordering || !q.lines.length || started.current) return;
+    started.current = true;
+    void gaEvent('begin_checkout', ecommerce(q.lines));
+  }, [q]);
+
   if (!ready || (!q && cart.length)) return <div className="section tight"><p>Loading your order…</p></div>;
   if (!q || !cart.length) return <div className="section tight empty"><p>Your cart is empty.</p><Link className="pill pill-ink" href="/shop">Browse the shop</Link></div>;
   if (!q.ordering) return <div className="section tight"><p className="notice">We are not taking orders right now. Your cart is saved in this browser.</p></div>;
@@ -51,8 +59,10 @@ export default function CheckoutForm({ email: saved, address, whatsappOn }: { em
     const result = await placeOrder({ cart, coupon: code, method, email: email ?? '', shipping: shipping as Shipping, key: key.current, whatsapp }).catch(() => ({ error: 'Connection lost. Press the button again; you will not be charged twice.' }));
     if ('error' in result) { setError(result.error); setBusy(false); return; }
     update(() => []);
-    if (result.pay) await pay(result.token, result.pay);
-    else window.location.assign(`/order/${result.token}`);
+    // Order pages send nothing to Analytics (their address is private), so the sale is reported from here.
+    const sale = purchase(result.number, q!);
+    if (result.pay) await pay(result.token, result.pay, () => gaEvent('purchase', sale));
+    else { if (method === 'COD') await gaEvent('purchase', sale); window.location.assign(`/order/${result.token}`); }
   }
 
   const noMethod = !q.online && !q.codOk;
