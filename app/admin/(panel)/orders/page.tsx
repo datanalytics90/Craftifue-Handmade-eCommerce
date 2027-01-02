@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Status from '../../Status';
 import { requireAdmin } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { formatINR } from '@/lib/money';
@@ -19,7 +20,7 @@ export default async function Orders() {
         <tbody>{rows.map((o) => (
           <tr key={o.id}>
             <td><Link href={`/admin/orders/${o.id}`}>{o.number}</Link><br /><small>{o.createdAt.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</small></td>
-            <td>{o.email}</td><td>{o.items}</td><td>{formatINR(o.total)}</td><td>{o.paymentMethod}, {o.paymentStatus}</td><td>{o.status}{o.status === 'CANCELLED' && o.paymentStatus === 'PAID' && <><br /><b className="error">Refund due</b></>}</td>
+            <td>{o.email}</td><td>{o.items}</td><td>{formatINR(o.total)}</td><td>{o.paymentMethod} <Status value={o.paymentStatus} /></td><td><Status value={o.status} />{o.status === 'CANCELLED' && o.paymentStatus === 'PAID' && <><br /><b className="error">Refund due</b></>}</td>
           </tr>
         ))}</tbody>
       </table></div>

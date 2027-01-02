@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import '@fontsource-variable/cormorant-garamond';
+import '@fontsource-variable/manrope';
 import './admin.css';
 
 export const metadata: Metadata = { title: 'Admin | Craftifue', robots: { index: false, follow: false } };
