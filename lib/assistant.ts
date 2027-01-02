@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { query } from './db';
 import { find, type Item, type Pick } from './finder';
 import { askGemini, GEMINI_MODEL } from './gemini';
+import { askOpenAi, OPENAI_MODEL } from './openai';
 import { allow } from './limit';
 import { formatINR } from './money';
 import { getSettings, type Settings } from './settings';
@@ -11,14 +12,22 @@ export type Reply = { answer: string; picks: Pick[]; handover: boolean; mode: 'a
 export type Turn = { role: 'user' | 'assistant'; text: string };
 export type Photo = { data: string; type: 'image/jpeg' | 'image/png' | 'image/webp' };
 
-export const aiReady = () => !!(process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY);
+const PROVIDERS = [
+  { provider: 'gemini', key: 'GEMINI_API_KEY', model: GEMINI_MODEL, names: /^gemini/ },
+  { provider: 'openai', key: 'OPENAI_API_KEY', model: OPENAI_MODEL, names: /^(gpt|chatgpt|o\d)/ },
+  { provider: 'claude', key: 'ANTHROPIC_API_KEY', model: 'claude-opus-5-6', names: /^claude/ },
+] as const;
 
-/** Which service answers: Gemini when its key is saved, unless the model setting names a Claude model. */
-export function aiChoice(model: string): { provider: 'gemini' | 'claude'; model: string } {
-  const wanted = model.trim();
-  const claude = !process.env.GEMINI_API_KEY || (wanted.startsWith('claude') && !!process.env.ANTHROPIC_API_KEY);
-  if (claude) return { provider: 'claude', model: wanted.startsWith('claude') ? wanted : 'claude-opus-5-6' };
-  return { provider: 'gemini', model: wanted.startsWith('gemini') ? wanted : GEMINI_MODEL };
+export const aiReady = () => PROVIDERS.some((p) => process.env[p.key]);
+
+/** Which service answers: the one the model setting names if its key is saved, otherwise the first with a key, in the order above. */
+export function aiChoice(setting: string): { provider: 'gemini' | 'openai' | 'claude'; model: string } {
+  const wanted = setting.trim();
+  const saved = PROVIDERS.filter((p) => process.env[p.key]);
+  const named = saved.find((p) => p.names.test(wanted));
+  if (named) return { provider: named.provider, model: wanted };
+  const first = saved[0] ?? PROVIDERS[2];
+  return { provider: first.provider, model: first.model };
 }
 
 export async function catalogueItems(): Promise<(Item & { id: string; details: string })[]> {
@@ -66,6 +75,7 @@ async function askAi(turns: Turn[], photo: Photo | null, items: { details: strin
   const { provider, model } = aiChoice(s.aiModel);
   const system = `${RULES}\n\nSTORE INFORMATION\n${await policies(s)}\n\nCATALOGUE\n${items.map((i) => i.details).join('\n')}`;
   if (provider === 'gemini') return askGemini({ model, system, schema: SCHEMA, turns, photo });
+  if (provider === 'openai') return askOpenAi({ model, system, schema: SCHEMA, turns, photo });
 
   const client = new Anthropic({ timeout: 25_000, maxRetries: 1 });
   const messages: Anthropic.Beta.BetaMessageParam[] = turns.map((t, i) => ({

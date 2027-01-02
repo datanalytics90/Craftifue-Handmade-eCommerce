@@ -7,7 +7,7 @@ export const SETTING_FIELDS = [
   ['announcement', 'Announcement bar (empty to hide)'], ['supportEmail', 'Support email'], ['supportPhone', 'Support phone'], ['whatsapp', 'WhatsApp number'], ['instagram', 'Instagram address'],
   ['businessName', 'Business name'], ['businessAddress', 'Business address'], ['businessState', 'Business state'], ['gstin', 'GSTIN'],
   ['gaId', 'Google Analytics 4 measurement ID (empty = G-TMDMCRC1C7, off to turn it off)'],
-  ['aiAssistantEnabled', 'Shopping assistant on the store (true or false)'], ['aiModel', 'AI model (empty = gemini-3.8-flash, or claude-opus-5-6 without a Gemini key)'], ['aiDailyLimit', 'AI answers per day before the free finder takes over'],
+  ['aiAssistantEnabled', 'Shopping assistant on the store (true or false)'], ['aiModel', 'AI model (empty = automatic: Gemini, then ChatGPT, then Claude, by saved key)'], ['aiDailyLimit', 'AI answers per day before the free finder takes over'],
   ['visualSearchEnabled', 'Photo search (true or false, needs an AI key)'], ['recommendationsEnabled', 'Personalised picks (true or false)'],
   ['cartReminderEnabled', 'Email cart reminders (true or false)'], ['cartReminderHours', 'Hours before the first cart reminder'],
   ['whatsappAutoEnabled', 'Send WhatsApp order updates automatically (true or false)'], ['whatsappTemplate', 'Approved WhatsApp template name'],

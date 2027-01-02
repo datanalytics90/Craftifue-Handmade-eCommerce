@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { askGemini } from '../lib/gemini';
 import { aiChoice } from '../lib/assistant';
+import { askOpenAi } from '../lib/openai';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -29,10 +30,35 @@ describe('gemini', () => {
     await expect(askGemini(input)).rejects.toThrow('429');
   });
   it('picks the service from the saved keys and the model setting', () => {
-    vi.stubEnv('GEMINI_API_KEY', 'g'); vi.stubEnv('ANTHROPIC_API_KEY', 'a');
+    vi.stubEnv('GEMINI_API_KEY', 'g'); vi.stubEnv('OPENAI_API_KEY', 'o'); vi.stubEnv('ANTHROPIC_API_KEY', 'a');
     expect(aiChoice('')).toEqual({ provider: 'gemini', model: 'gemini-3.8-flash' });
+    expect(aiChoice('gpt-6.2-sol')).toEqual({ provider: 'openai', model: 'gpt-6.2-sol' });
     expect(aiChoice('claude-opus-5-6')).toEqual({ provider: 'claude', model: 'claude-opus-5-6' });
     vi.stubEnv('GEMINI_API_KEY', '');
-    expect(aiChoice('gemini-3.8-flash')).toEqual({ provider: 'claude', model: 'claude-opus-5-6' });
+    expect(aiChoice('')).toEqual({ provider: 'openai', model: 'gpt-6-luna' });
+    expect(aiChoice('gemini-3.8-flash')).toEqual({ provider: 'openai', model: 'gpt-6-luna' });
+  });
+});
+
+describe('openai', () => {
+  const done = (status: string, text: string) => Response.json({ status, output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text }] }] });
+  it('sends the key in a header and does not ask OpenAI to store the chat', async () => {
+    vi.stubEnv('OPENAI_API_KEY', 'test-key');
+    const fetch = vi.fn().mockResolvedValue(done('completed', '{"answer":"ok"}'));
+    vi.stubGlobal('fetch', fetch);
+    expect(await askOpenAi({ ...input, model: 'gpt-6-luna' })).toEqual({ answer: 'ok' });
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe('https://api.openai.com/v1/responses');
+    expect(init.headers.authorization).toBe('Bearer test-key');
+    const body = JSON.parse(init.body);
+    expect(body.store).toBe(false);
+    expect(body.input[2].content[0].image_url).toBe('data:image/png;base64,aGk=');
+    expect(body.text.format.strict).toBe(true);
+  });
+  it('gives nothing when incomplete, and throws on an API error', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(done('incomplete', '{"answ')));
+    expect(await askOpenAi(input)).toBeNull();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('quota', { status: 429 })));
+    await expect(askOpenAi(input)).rejects.toThrow('429');
   });
 });
