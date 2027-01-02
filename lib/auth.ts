@@ -64,7 +64,7 @@ export async function signUp(name: string, email: string, password: string): Pro
 }
 
 /**
- * Signs in someone who has just proved they own the address (Google or an emailed code), creating the account if needed.
+ * Signs in someone who has just proved they own the address (an emailed code), creating the account if needed.
  * Sign-up does not check email, so the first proof removes any password and session someone else may have set up.
  */
 export async function signInVerified(email: string, name = ''): Promise<'ok' | 'new' | 'staff' | 'blocked'> {
