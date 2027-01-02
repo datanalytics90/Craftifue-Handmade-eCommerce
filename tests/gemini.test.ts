@@ -1,0 +1,38 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { askGemini } from '../lib/gemini';
+import { aiChoice } from '../lib/assistant';
+
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+const input = { model: 'gemini-3.8-flash', system: 'rules', schema: { type: 'object' }, turns: [{ role: 'user' as const, text: 'gift' }, { role: 'assistant' as const, text: 'sure' }, { role: 'user' as const, text: '' }], photo: { data: 'aGk=', type: 'image/png' } };
+const reply = (finishReason: string, text: string) => Response.json({ candidates: [{ finishReason, content: { parts: [{ text: 'thinking', thought: true }, { text }] } }] });
+
+describe('gemini', () => {
+  it('sends the key in a header and the photo with the last turn', async () => {
+    vi.stubEnv('GEMINI_API_KEY', 'test-key');
+    const fetch = vi.fn().mockResolvedValue(reply('STOP', '{"answer":"ok"}'));
+    vi.stubGlobal('fetch', fetch);
+    expect(await askGemini(input)).toEqual({ answer: 'ok' });
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent');
+    expect(url).not.toContain('test-key');
+    expect(init.headers['x-goog-api-key']).toBe('test-key');
+    const body = JSON.parse(init.body);
+    expect(body.contents.map((c: { role: string }) => c.role)).toEqual(['user', 'model', 'user']);
+    expect(body.contents[2].parts[0].inlineData).toEqual({ mimeType: 'image/png', data: 'aGk=' });
+    expect(body.generationConfig.responseMimeType).toBe('application/json');
+  });
+  it('gives nothing when the answer was cut off, and throws on an API error', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply('MAX_TOKENS', '{"answ')));
+    expect(await askGemini(input)).toBeNull();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('quota', { status: 429 })));
+    await expect(askGemini(input)).rejects.toThrow('429');
+  });
+  it('picks the service from the saved keys and the model setting', () => {
+    vi.stubEnv('GEMINI_API_KEY', 'g'); vi.stubEnv('ANTHROPIC_API_KEY', 'a');
+    expect(aiChoice('')).toEqual({ provider: 'gemini', model: 'gemini-3.8-flash' });
+    expect(aiChoice('claude-opus-5-6')).toEqual({ provider: 'claude', model: 'claude-opus-5-6' });
+    vi.stubEnv('GEMINI_API_KEY', '');
+    expect(aiChoice('gemini-3.8-flash')).toEqual({ provider: 'claude', model: 'claude-opus-5-6' });
+  });
+});
