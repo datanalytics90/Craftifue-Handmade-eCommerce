@@ -7,6 +7,7 @@ import { formatINR } from '@/lib/money';
 import type { Shipping } from '@/lib/orders';
 import { CancelOrder, ReturnForm, PendingPayment } from '../../components/OrderActions';
 import Shell from '../../components/Shell';
+import { Track } from '../../components/Extras';
 
 export const metadata: Metadata = { title: 'Your order | Craftifue', robots: { index: false, follow: false }, referrer: 'no-referrer' };
 const label = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace('_', ' ');
@@ -24,6 +25,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
     ['Shipping', o.shippingFee ? formatINR(o.shippingFee) : 'Free'], ...(o.codFee ? [['Cash on delivery fee', formatINR(o.codFee)] as [string, string]] : []), [o.taxInclusive ? 'GST included' : 'GST', formatINR(o.tax)]];
   return (
     <Shell crumbs={[['Order ' + o.number]]}>
+      {!['PENDING_PAYMENT', 'CANCELLED'].includes(o.status) && <Track type="purchase" once={o.number} />}
       <div className="page-head"><h1>{o.status === 'PENDING_PAYMENT' ? 'Almost done' : o.status === 'CANCELLED' ? 'Order cancelled' : 'Thank you'}</h1>
         <p>Order {o.number}. {o.paymentStatus === 'PAID' ? 'Paid.' : o.paymentMethod === 'COD' && o.status !== 'CANCELLED' ? 'Pay cash on delivery.' : ''}</p></div>
       <div className="split section tight">

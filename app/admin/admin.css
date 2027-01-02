@@ -14,7 +14,7 @@
 .admin .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .admin .bar input, .admin .bar select { width: auto; }
 .admin .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; width: 100%; }
-.admin .stats a { display: block; background: #fff; padding: 16px; } .admin .stats b { display: block; font: 400 38px var(--serif); }
+.admin .stats a, .admin .stats div { display: block; background: #fff; padding: 16px; } .admin .stats b { display: block; font: 400 38px var(--serif); }
 .admin .stack { display: flex; flex-direction: column; gap: 14px; width: min(340px, 100%); }
 .admin .stack.wide { width: min(720px, 100%); }
 .admin label { display: flex; flex-direction: column; gap: 6px; font: 600 12px var(--ui); }

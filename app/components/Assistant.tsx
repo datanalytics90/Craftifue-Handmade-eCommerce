@@ -1,0 +1,113 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { addLine } from '@/lib/cart';
+import type { Product } from '@/lib/filter';
+import { formatINR } from '@/lib/money';
+import { productPhoto } from '@/lib/photos';
+import { sessionId, track } from '@/lib/track';
+import { useCatalog } from './Catalog';
+import { CompareButton } from './Extras';
+import { useCart } from './useCart';
+
+type Message = { role: 'user' | 'assistant'; text: string; picks?: { slug: string; why: string }[]; handover?: boolean };
+const IDEAS = ['Gift under ₹500', 'Beginner mandala kit', 'Something for home décor'];
+
+async function shrink(file: File): Promise<string> {
+  const img = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.8).split(',')[1]!;
+}
+
+export default function Assistant() {
+  const [on, setOn] = useState({ assistant: false, photo: false, whatsapp: '' });
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [about, setAbout] = useState('');
+  const log = useRef<HTMLDivElement>(null);
+  const all = useCatalog();
+  const { update } = useCart();
+  const path = usePathname();
+
+  useEffect(() => {
+    fetch('/api/assistant').then((r) => r.json()).then(setOn).catch(() => {});
+    const ask = (e: Event) => { setAbout((e as CustomEvent<string>).detail); setOpen(true); };
+    addEventListener('craftifue-ask', ask);
+    return () => removeEventListener('craftifue-ask', ask);
+  }, []);
+  useEffect(() => { if (open) track('ai_open'); }, [open]);
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [messages, busy]);
+  if (!on.assistant || path === '/checkout') return null;
+
+  async function send(question: string, photo?: string) {
+    if (busy || (!question.trim() && !photo)) return;
+    const shown: Message = { role: 'user', text: question.trim() || 'Photo search' };
+    const history = [...messages, shown];
+    setMessages(history);
+    setText('');
+    setBusy(true);
+    // The product a shopper is asking about travels with the first question only.
+    const turns = history.map((m, i) => ({ role: m.role, text: about && i === history.length - 1 ? `About "${about}": ${m.text}` : m.text }));
+    setAbout('');
+    const reply = await fetch('/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ session: sessionId(), turns, photo }) })
+      .then((r) => r.json()).catch(() => ({ error: 'Connection lost. Try again.' }));
+    setMessages([...history, { role: 'assistant', text: reply.error ?? reply.answer, picks: reply.picks, handover: !!reply.error || reply.handover }]);
+    setBusy(false);
+  }
+
+  const help = on.whatsapp.replace(/\D/g, '');
+  return (
+    <div className="assistant">
+      {open && (
+        <section className="assistant-panel" aria-label="Shopping assistant">
+          <header><b>Ask Craftifue</b><button type="button" onClick={() => setOpen(false)} aria-label="Close assistant">×</button></header>
+          <div className="assistant-log" ref={log} aria-live="polite">
+            <p className="bubble">Tell me what you need, your budget or who it is for.</p>
+            {!messages.length && !about && <div className="chips">{IDEAS.map((i) => <button key={i} type="button" onClick={() => send(i)}>{i}</button>)}</div>}
+            {messages.map((m, i) => (
+              <div key={i} className={m.role === 'user' ? 'mine' : ''}>
+                <p className="bubble">{m.text}</p>
+                {m.picks?.map((pick) => {
+                  const p = all.find((x: Product) => x.slug === pick.slug);
+                  return p && (
+                    <article key={p.slug} className="pick">
+                      <img src={productPhoto(p)} alt="" />
+                      <div>
+                        <Link href={`/product/${p.slug}`} onClick={() => { track('ai_click', p.slug); setOpen(false); }}>{p.name}</Link>
+                        <span>{formatINR(p.price)}, {p.stock === 0 ? 'sold out' : 'in stock'}</span>
+                        <small>{pick.why}</small>
+                        <span className="pick-actions">
+                          {p.custom?.required || (p.variants?.length ?? 0) > 1 ? <Link className="link" href={`/product/${p.slug}`} onClick={() => setOpen(false)}>Choose options</Link>
+                            : <button type="button" className="link" onClick={() => { update((c) => addLine(c, p.slug, 1)); track('add_to_cart', p.slug, 'assistant'); }}>Add to cart</button>}
+                          <CompareButton slug={p.slug} />
+                        </span>
+                      </div>
+                    </article>
+                  );
+                })}
+                {m.handover && <p className="handover">{help && <a className="pill pill-ink small" href={`https://wa.me/${help}`} target="_blank" rel="noreferrer">WhatsApp us</a>}<Link className="pill small" href="/contact" onClick={() => setOpen(false)}>Contact our team</Link></p>}
+              </div>
+            ))}
+            {busy && <p className="bubble">Looking through the shop…</p>}
+          </div>
+          {about && <p className="about">Asking about {about}. <button type="button" className="link" onClick={() => setAbout('')}>Remove</button></p>}
+          <form onSubmit={(e) => { e.preventDefault(); void send(text); }}>
+            {on.photo && <label className="photo-button" title="Search with a photo">📷<span className="sr">Search with a photo</span>
+              <input type="file" accept="image/*" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) await send(text, await shrink(f).catch(() => undefined)); }} /></label>}
+            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Gift for a friend under ₹800" aria-label="Your question" />
+            <button className="pill pill-ink small" disabled={busy}>Send</button>
+          </form>
+          <p className="privacy">Questions are saved so we can improve answers. Do not share personal details.</p>
+        </section>
+      )}
+      <button type="button" className="assistant-toggle pill pill-ink" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Ask us'}</button>
+    </div>
+  );
+}

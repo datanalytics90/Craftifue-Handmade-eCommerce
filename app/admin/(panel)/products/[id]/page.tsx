@@ -9,7 +9,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
   const categories = await query<{ id: string; name: string }>('select id, name from "Category" order by name');
   let product: Values | undefined;
   if (id !== 'new') {
-    const [row] = await query<Omit<Values, 'variants' | 'image'>>('select name, "categoryId", summary, description, active, bestseller, "isNew" from "Product" where id = $1', [id]);
+    const [row] = await query<Omit<Values, 'variants' | 'image'>>('select name, "categoryId", summary, description, active, bestseller, "isNew", material, dimensions, care, "pairsWith", "customRequired", "customLabel", "customColours", "customDesigns" from "Product" where id = $1', [id]);
     if (!row) notFound();
     const variants = await query<Values['variants'][number]>('select id, name, price, mrp, stock from "Variant" where "productId" = $1 order by "sortOrder", name', [id]);
     const [img] = await query<{ url: string }>('select url from "ProductImage" where "productId" = $1 order by "sortOrder" limit 1', [id]);

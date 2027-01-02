@@ -1,7 +1,7 @@
 import { AwsClient } from 'aws4fetch';
 
 export const MAX_UPLOAD = 2 * 1024 * 1024;
-export const KEY = /^products\/[0-9a-f-]{36}\.(webp|jpg|png)$/;
+export const KEY = /^(products\/[0-9a-f-]{36}\.(webp|jpg|png)|reviews\/[0-9a-f-]{36}\.(webp|jpg|png|mp4))$/;
 
 // Vercel reserves the plain AWS_* key names, so the Neon connection's prefixed names are read first.
 const env = (name: string) => process.env[`STOREFRONT_V2_${name}`] || process.env[name] || '';
@@ -15,6 +15,9 @@ export function storage() {
     fetch: (key: string, init?: RequestInit) => client.fetch(`${endpoint.replace(/\/$/, '')}/${process.env.STORAGE_BUCKET || 'assets'}/${key}`, init),
   };
 }
+
+/** MP4 files carry "ftyp" at byte 4. */
+export const isMp4 = (b: Uint8Array) => String.fromCharCode(...b.slice(4, 8)) === 'ftyp';
 
 /** The type is read from the file's first bytes, never from its name or what the browser claims. */
 export function imageType(b: Uint8Array): { ext: 'webp' | 'jpg' | 'png'; mime: string } | null {

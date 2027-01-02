@@ -6,6 +6,10 @@ import { redirect } from 'next/navigation';
 import { randomUUID } from 'node:crypto';
 import { addCategory, ORDER_STATUSES, parseProduct, saveProduct } from '@/lib/admin';
 import { changeStatus } from '@/lib/orders';
+import { after } from 'next/server';
+import { orderPoints } from '@/lib/loyalty';
+import { sendCartReminders } from '@/lib/reminders';
+import { sendOrderUpdate } from '@/lib/whatsapp';
 import { parseResource, resources } from '@/lib/resources';
 import { SETTING_FIELDS } from '@/lib/settings';
 import { requireAdmin, signIn, signOut } from '@/lib/auth';
@@ -46,7 +50,12 @@ export async function toggleCategory(form: FormData) {
 export async function setOrderStatus(form: FormData) {
   await requireAdmin();
   const status = text(form, 'status');
-  if (ORDER_STATUSES.includes(status)) await changeStatus(text(form, 'id'), status);
+  if (ORDER_STATUSES.includes(status)) {
+    const id = text(form, 'id');
+    await changeStatus(id, status);
+    await orderPoints(id);
+    after(() => sendOrderUpdate(id));
+  }
   revalidatePath('/admin/orders', 'layout');
 }
 export async function setTracking(form: FormData) {
@@ -67,7 +76,7 @@ export async function markCart(form: FormData) {
 }
 export async function markMessage(form: FormData) {
   await requireAdmin();
-  await query('update "ContactMessage" set handled = not handled where id = $1', [text(form, 'id')]);
+  await query(`update "ContactMessage" set handled = not handled, "handledAt" = case when handled then null else (now() at time zone 'utc') end where id = $1`, [text(form, 'id')]);
   revalidatePath('/admin/messages');
 }
 
@@ -103,8 +112,10 @@ export async function saveSettings(_: string, form: FormData): Promise<string> {
   const values = SETTING_FIELDS.map(([key]) => [key, text(form, key).trim().slice(0, 500)] as const);
   for (const [key, value] of values) {
     if (['codFee', 'codMaxOrder', 'shippingFee', 'freeShippingAt'].includes(key) && !/^\d{1,6}$/.test(value)) return `${key} must be a whole number of rupees.`;
-    if (['ordersEnabled', 'codEnabled', 'taxInclusive'].includes(key) && value !== 'true' && value !== 'false') return `${key} must be true or false.`;
-    if (key === 'gaId' && value && !isGaId(value)) return 'The Google Analytics ID looks like G-XXXXXXXXXX, in capitals.';
+    if ((/Enabled$/.test(key) || key === 'taxInclusive') && value !== 'true' && value !== 'false') return `${key} must be true or false.`;
+    if (['aiDailyLimit', 'cartReminderHours', 'pointsPer100', 'pointValuePaise', 'minRedeemPoints', 'silverAt', 'goldAt', 'platinumAt', 'referralPoints', 'birthdayPoints'].includes(key) && !/^\d{1,7}$/.test(value)) return `${key} must be a whole number.`;
+    if (key === 'aiModel' && value && !/^claude-[a-z0-9-]{3,40}$/.test(value)) return 'The AI model name starts with claude-.';
+    if (key === 'gaId' && value && value !== 'off' && !isGaId(value)) return 'The Google Analytics ID looks like G-XXXXXXXXXX, in capitals.';
   }
   for (const [key, value] of values) await query('insert into "Setting" (key, value) values ($1, $2) on conflict (key) do update set value = $2', [key, value]);
   refresh();
@@ -131,4 +142,15 @@ export async function toggleCustomer(form: FormData) {
   const [user] = await query<{ blocked: boolean }>(`update "User" set blocked = not blocked where id = $1 and role = 'CUSTOMER' returning blocked`, [text(form, 'id')]);
   if (user?.blocked) await query('delete from "Session" where "userId" = $1', [text(form, 'id')]);
   revalidatePath('/admin/customers');
+}
+
+export async function remindCart(form: FormData) {
+  await requireAdmin();
+  await sendCartReminders(text(form, 'id'));
+  revalidatePath('/admin/carts');
+}
+export async function markAnswer(form: FormData) {
+  await requireAdmin();
+  await query('update "AiQuestion" set correct = $2 where id = $1', [text(form, 'id'), text(form, 'correct') === 'true']);
+  revalidatePath('/admin/assistant');
 }

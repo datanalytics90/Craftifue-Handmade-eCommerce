@@ -1,4 +1,5 @@
 'use server';
+import { KEY } from '@/lib/media';
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
@@ -11,6 +12,7 @@ import { sendMail, siteUrl } from '@/lib/mail';
 import { formatINR } from '@/lib/money';
 import { notifyAdmin, notifyOrder } from '@/lib/notify';
 import { changeStatus, createOrder, markPaid, OrderError, quote, switchToCod, type CartLine, type Quote, type Shipping } from '@/lib/orders';
+import { sendOrderUpdate } from '@/lib/whatsapp';
 import { createPaymentOrder, paymentSignatureOk, razorpayKeyId, razorpayReady } from '@/lib/razorpay';
 
 export type PayDetails = { key: string; orderId: string; amount: number; email: string; phone: string; name: string };
@@ -43,11 +45,12 @@ async function payDetails(orderId: string): Promise<PayDetails | null> {
 
 async function confirmationMail(token: string) {
   await notifyOrder('accessToken', token);
-  const [o] = await query<{ number: string; email: string; total: number }>('select number, email, total from "Order" where "accessToken" = $1', [token]);
+  const [o] = await query<{ id: string; number: string; email: string; total: number }>('select id, number, email, total from "Order" where "accessToken" = $1', [token]);
+  if (o) await sendOrderUpdate(o.id);
   if (o) await sendMail(o.email, `Your Craftifue order ${o.number}`, `Thank you. We have your order ${o.number} for ${formatINR(o.total)}.\n\nSee it here: ${siteUrl()}/order/${token}`);
 }
 
-export async function placeOrder(input: { cart: CartLine[]; coupon: string; method: string; email: string; shipping: Shipping; key: string }): Promise<PlaceResult> {
+export async function placeOrder(input: { cart: CartLine[]; coupon: string; method: string; email: string; shipping: Shipping; key: string; whatsapp?: boolean }): Promise<PlaceResult> {
   if (!hasDb()) return { error: 'Ordering is not available right now.' };
   const s = input.shipping ?? ({} as Shipping);
   const shipping: Shipping = { name: text(s.name, 100), phone: text(s.phone, 15), line1: text(s.line1), line2: text(s.line2), landmark: text(s.landmark), city: text(s.city, 80), state: text(s.state, 80), pincode: text(s.pincode, 6) };
@@ -63,6 +66,7 @@ export async function placeOrder(input: { cart: CartLine[]; coupon: string; meth
   const user = await currentCustomer();
   try {
     const order = await createOrder({ cart: input.cart, coupon: input.coupon, method: pay, email, shipping, key: input.key, userId: user?.id ?? null });
+    if (input.whatsapp === true) await query('update "Order" set "whatsappOptIn" = true where id = $1', [order.id]);
     if (user) await query(`insert into "Address" (id, "userId", name, phone, line1, line2, landmark, city, state, pincode)
       select $1,$2,$3,$4,$5,$6,$7,$8,$9,$10 where not exists (select 1 from "Address" where "userId" = $2 and line1 = $5 and pincode = $10)`,
       [randomUUID(), user.id, shipping.name, shipping.phone, shipping.line1, shipping.line2, shipping.landmark, shipping.city, shipping.state, shipping.pincode]);
@@ -105,6 +109,7 @@ export async function cancelOrder(token: string): Promise<string> {
   const [o] = await query<{ id: string }>(`select id from "Order" where "accessToken" = $1 and "userId" = $2 and status in ('PENDING_PAYMENT', 'CONFIRMED', 'PROCESSING', 'PACKED')`, [text(token, 64), user.id]);
   if (!o) return 'This order can no longer be cancelled.';
   await changeStatus(o.id, 'CANCELLED');
+  after(() => sendOrderUpdate(o.id));
   revalidatePath('/', 'layout');
   return '';
 }
@@ -122,11 +127,14 @@ export async function submitReview(slug: string, _: string, form: FormData): Pro
   if (!user) return 'Sign in to write a review.';
   const rating = Number(form.get('rating')), title = text(form.get('title'), 100), body = text(form.get('body'), 1500);
   if (!Number.isInteger(rating) || rating < 1 || rating > 5 || body.length < 5) return 'Choose a rating and write a few words.';
-  await query(`insert into "Review" (id, "productId", "userId", author, rating, title, body, verified)
-    select $1, p.id, $3, $4, $5, $6, $7, exists (select 1 from "Order" o join "OrderItem" i on i."orderId" = o.id where o."userId" = $3 and i."productId" = p.id and o.status = 'DELIVERED')
+  // Only files this store's upload route created can be attached.
+  let media: string[] = [];
+  try { media = (JSON.parse(String(form.get('media') || '[]')) as unknown[]).filter((m): m is string => typeof m === 'string' && m.startsWith('/media/reviews/') && KEY.test(m.slice(7))).slice(0, 3); } catch { /* no media */ }
+  await query(`insert into "Review" (id, "productId", "userId", author, rating, title, body, verified, media)
+    select $1, p.id, $3, $4, $5, $6, $7, exists (select 1 from "Order" o join "OrderItem" i on i."orderId" = o.id where o."userId" = $3 and i."productId" = p.id and o.status = 'DELIVERED'), $8
     from "Product" p where p.slug = $2
-    on conflict ("productId", "userId") do update set rating = $5, title = $6, body = $7, status = 'PENDING'`,
-    [randomUUID(), slug, user.id, user.name, rating, title, body]);
+    on conflict ("productId", "userId") do update set rating = $5, title = $6, body = $7, media = $8, status = 'PENDING'`,
+    [randomUUID(), slug, user.id, user.name, rating, title, body, JSON.stringify(media)]);
   after(() => notifyAdmin(`New review for ${slug}`, [['From', user.name], ['Email', user.email], ['Rating', `${rating}/5`], ['Title', title], ['Review', `\n${body}`], ['Approve', `${siteUrl()}/admin/reviews`]], user.email));
   return 'Thank you. Your review will show after it is checked.';
 }

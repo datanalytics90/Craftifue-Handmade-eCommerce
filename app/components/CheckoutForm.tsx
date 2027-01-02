@@ -5,6 +5,7 @@ import { formatINR } from '@/lib/money';
 import type { Quote, Shipping } from '@/lib/orders';
 import { getQuote, placeOrder } from '../shop-actions';
 import { pay } from './pay';
+import { Track } from './Extras';
 import { useCart } from './useCart';
 
 const FIELDS: [keyof Shipping, string, string, boolean][] = [
@@ -21,6 +22,7 @@ export default function CheckoutForm({ email: saved, address }: { email: string;
   const [q, setQ] = useState<(Quote & { online: boolean }) | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [whatsapp, setWhatsapp] = useState(false);
   const key = useRef('');
   const pincode = form.pincode?.length === 6 ? form.pincode : '';
   const cartJson = JSON.stringify(cart);
@@ -46,7 +48,7 @@ export default function CheckoutForm({ email: saved, address }: { email: string;
     setError('');
     key.current ||= crypto.randomUUID();
     const { email, ...shipping } = form;
-    const result = await placeOrder({ cart, coupon: code, method, email: email ?? '', shipping: shipping as Shipping, key: key.current }).catch(() => ({ error: 'Connection lost. Press the button again; you will not be charged twice.' }));
+    const result = await placeOrder({ cart, coupon: code, method, email: email ?? '', shipping: shipping as Shipping, key: key.current, whatsapp }).catch(() => ({ error: 'Connection lost. Press the button again; you will not be charged twice.' }));
     if ('error' in result) { setError(result.error); setBusy(false); return; }
     update(() => []);
     if (result.pay) await pay(result.token, result.pay);
@@ -56,6 +58,7 @@ export default function CheckoutForm({ email: saved, address }: { email: string;
   const noMethod = !q.online && !q.codOk;
   return (
     <form className="split section tight" onSubmit={submit}>
+      <Track type="checkout_start" once="checkout" />
       <div className="checkout-fields">
         <h2>Delivery details</h2>
         <label className="field">Email<input type="email" required autoComplete="email" value={form.email ?? ''} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
@@ -64,6 +67,7 @@ export default function CheckoutForm({ email: saved, address }: { email: string;
             <input required={required} autoComplete={auto} inputMode={name === 'pincode' || name === 'phone' ? 'numeric' : undefined} value={form[name] ?? ''} onChange={(e) => setForm({ ...form, [name]: e.target.value })} />
           </label>
         ))}
+        <label className="choice"><input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} /> Send me order updates on WhatsApp</label>
         <h2>Payment</h2>
         {q.online && <label className="choice"><input type="radio" name="method" checked={method === 'RAZORPAY'} onChange={() => setMethod('RAZORPAY')} /> UPI, card, net banking or wallet</label>}
         {q.codOk && <label className="choice"><input type="radio" name="method" checked={method === 'COD'} onChange={() => setMethod('COD')} /> Cash on delivery</label>}

@@ -65,9 +65,10 @@ export async function releaseExpired() {
 }
 
 async function findCoupon(code: string, email: string): Promise<{ coupon?: Coupon; message: string }> {
-  const [c] = await query<Coupon & { usageLimit: number; usedCount: number; perUserLimit: number }>(
+  const [c] = await query<Coupon & { usageLimit: number; usedCount: number; perUserLimit: number; ownerEmail: string | null }>(
     `select * from "Coupon" where code = $1 and active and ("startsAt" is null or "startsAt" <= ${NOW}) and ("endsAt" is null or "endsAt" > ${NOW})`, [code]);
   if (!c || (c.usageLimit > 0 && c.usedCount >= c.usageLimit)) return { message: 'This code is not valid.' };
+  if (c.ownerEmail && c.ownerEmail !== email.toLowerCase()) return { message: 'Sign in with the account that owns this reward code.' };
   if (c.perUserLimit > 0 && email) {
     const [used] = await query<{ n: number }>(`select count(*)::int n from "Order" where "couponCode" = $1 and lower(email) = lower($2) and status <> 'CANCELLED'`, [code, email]);
     if (used.n >= c.perUserLimit) return { message: 'You have already used this code.' };
@@ -82,14 +83,15 @@ export async function quote(cart: CartLine[], opts: { coupon?: string; pincode?:
   const errors: string[] = [], lines: QuoteLine[] = [];
   for (const line of cart.slice(0, 50)) {
     const qty = Math.min(Math.max(Math.floor(Number(line.qty)) || 0, 0), 10);
-    const [row] = await query<QuoteLine & { stock: number; customRequired: boolean; customMaxLength: number }>(`
+    const [row] = await query<QuoteLine & { stock: number; customRequired: boolean; customMaxLength: number; options: boolean }>(`
       select p.id "productId", v.id "variantId", p.slug, p.name, v.name "variantName", v.sku, v.price, v.stock, p."gstRate", p.hsn,
-        p."customRequired", p."customMaxLength",
+        p."customRequired", p."customMaxLength", (p."customColours" <> '' or p."customDesigns" <> '') options,
         coalesce((select url from "ProductImage" i where i."productId" = p.id order by i."sortOrder" limit 1), '') image
       from "Product" p join "Variant" v on v."productId" = p.id and v.active join "Category" c on c.id = p."categoryId" and c.active
       where p.slug = $1 and p.active and ($2::text is null or v.id = $2) order by v.price, v."sortOrder" limit 1`, [String(line.slug), line.v ?? null]);
     if (!row || !qty) { errors.push('An item in your cart is no longer available. Remove it to continue.'); continue; }
-    const note = row.customRequired ? String(line.note ?? '').trim().slice(0, row.customMaxLength) : '';
+    // Colour and design choices travel with the personalisation text.
+    const note = row.customRequired || row.options ? String(line.note ?? '').trim().slice(0, row.customMaxLength + (row.options ? 80 : 0)) : '';
     if (row.customRequired && !note) errors.push(`Add the personalisation text for ${row.name}.`);
     if (row.stock < qty) errors.push(row.stock > 0 ? `Only ${row.stock} left of ${row.name}.` : `${row.name} is sold out.`);
     lines.push({ ...row, quantity: qty, note });

@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@aws-sdk/client-s3": "^3.1200.0",
     "@aws-sdk/s3-request-presigner": "^3.1200.0",
     "@fontsource-variable/fraunces": "^6.0.4",

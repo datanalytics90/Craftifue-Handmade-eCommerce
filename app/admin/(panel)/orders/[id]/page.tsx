@@ -5,16 +5,18 @@ import { requireAdmin } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { formatINR } from '@/lib/money';
 import type { Shipping } from '@/lib/orders';
+import { orderMessage, waNumber } from '@/lib/whatsapp';
 import { markPaidByHand, setOrderStatus, setTracking } from '../../../actions';
 
 export default async function Order({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const [o] = await query<{ id: string; number: string; email: string; total: number; shippingFee: number; codFee: number; discount: number; couponCode: string | null; status: string; paymentStatus: string; paymentMethod: string; shipping: Shipping; courier: string; trackingNumber: string; trackingUrl: string; notes: string }>('select * from "Order" where id = $1', [id]);
+  const [o] = await query<{ id: string; number: string; email: string; total: number; shippingFee: number; codFee: number; discount: number; couponCode: string | null; status: string; paymentStatus: string; paymentMethod: string; shipping: Shipping; courier: string; trackingNumber: string; trackingUrl: string; notes: string; accessToken: string; whatsappOptIn: boolean }>('select * from "Order" where id = $1', [id]);
   if (!o) notFound();
   const items = await query<{ id: string; name: string; variantName: string; sku: string; quantity: number; price: number; customization: string }>('select * from "OrderItem" where "orderId" = $1', [id]);
   const payments = await query<{ id: string; razorpayPaymentId: string; status: string; amount: number }>('select * from "Payment" where "orderId" = $1', [id]);
   const events = await query<{ id: string; status: string; note: string; createdAt: Date }>('select id, status::text, note, "createdAt" from "OrderEvent" where "orderId" = $1 order by "createdAt"', [id]);
+  const sent = await query<{ id: string; kind: string; status: string; error: string }>('select id, kind, status, error from "WhatsAppLog" where "orderId" = $1', [id]);
   const closed = o.status === 'CANCELLED' || o.status === 'RETURNED';
   return (
     <>
@@ -33,6 +35,11 @@ export default async function Order({ params }: { params: Promise<{ id: string }
       )}
       <p>Cancelling or returning puts the stock back. It does not refund money: refund paid orders in the Razorpay dashboard.</p>
       {!closed && o.paymentMethod === 'COD' && o.paymentStatus !== 'PAID' && <form action={markPaidByHand}><input type="hidden" name="id" value={o.id} /><button className="pill pill-ink small">Mark cash received</button></form>}
+      <h2>WhatsApp</h2>
+      <p>{o.whatsappOptIn ? 'The shopper asked for updates on WhatsApp.' : 'The shopper did not ask for WhatsApp updates.'}</p>
+      {o.whatsappOptIn && <p><a className="pill pill-ink small" target="_blank" rel="noreferrer"
+        href={`https://wa.me/${waNumber(o.shipping.phone)}?text=${encodeURIComponent(orderMessage({ ...o, name: o.shipping.name }))}`}>Send this update on WhatsApp</a></p>}
+      {sent.map((w) => <p key={w.id}>Automatic {w.kind.toLowerCase()} message: {w.status}{w.error && `, ${w.error}`}</p>)}
       <h2>Dispatch</h2>
       <form action={setTracking} className="stack">
         <input type="hidden" name="id" value={o.id} />

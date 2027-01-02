@@ -28,12 +28,26 @@ The admin panel is at `/admin`. It needs one server-side environment variable, `
 - Admin covers products and their options, categories, order status, saved carts and messages.
 - Product photos upload to the private `assets` bucket and are served from `/media/`. The server reads `STOREFRONT_V2_AWS_ENDPOINT_URL_S3`, `..._ACCESS_KEY_ID`, `..._SECRET_ACCESS_KEY` and `..._REGION` (or the unprefixed names).
 - Shoppers can sign up and sign in (`/sign-in`, `/account`). Forgot password (store and `/admin/forgot-password`) emails a one-time, 30-minute link over SMTP. Sign-up does not verify the email address yet.
-- Not built yet: placing orders and payments, reminder emails, coupons, banner and page editing.
 - `db/test-schema.sql` is for local testing only. Do not run it on the real database.
 
 ## Email, analytics and SEO
 
 - Email goes over SMTP. Set `SMTP_USER` (the mailbox) and `SMTP_PASS` (for Zoho, an app password) in Vercel. Defaults: `SMTP_HOST=smtp.zoho.in`, `SMTP_PORT=465`, `EMAIL_FROM` = `SMTP_USER`.
 - Contact, custom order, review, return, saved cart, new account and new order notices go to `admin@craftifue.store` (`NOTIFY_EMAIL` changes it). Every submission is also kept in the admin panel.
-- Google Analytics 4: save the measurement ID in `/admin/settings`. Nothing is sent from `/admin`, `/order` or `/reset-password`.
+- Google Analytics 4: uses `G-TMDMCRC1C7` unless another ID (or `off`) is saved in `/admin/settings`. Nothing is sent from `/admin`, `/order` or `/reset-password`.
 - SEO: per-page titles, descriptions and canonical addresses, `/sitemap.xml`, `/robots.txt` and product structured data.
+
+## Assistant, rewards, WhatsApp and reminders
+
+Run `db/migrations/001-advanced-features.sql` on the database **before** deploying this code. It only adds tables and columns.
+
+| Feature | Where to manage it | Needs in Vercel |
+| --- | --- | --- |
+| Shopping assistant and product questions | `/admin/assistant`, Settings | `ANTHROPIC_API_KEY` for AI answers; without it a free keyword finder answers |
+| Photo search | Settings | `ANTHROPIC_API_KEY` |
+| Comparison, personal picks, bundles, personalisation | Product form, Settings | none |
+| Loyalty, referrals, birthdays (off by default) | `/admin/rewards`, Settings | `CRON_SECRET` for birthdays |
+| WhatsApp updates | Order page (one-click link); automatic when set up | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, and an approved template with four text fields: name, order number, status, link |
+| Cart reminders (off by default) | `/admin/carts`, Settings | SMTP, and `CRON_SECRET` for the daily run |
+| Photo and video reviews | `/admin/reviews` | product photo storage |
+| Analytics | `/admin/analytics` | none |

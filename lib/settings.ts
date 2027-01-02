@@ -6,12 +6,32 @@ export const SETTING_FIELDS = [
   ['shippingFee', 'Shipping fee (₹)'], ['freeShippingAt', 'Free shipping from (₹, 0 = never)'], ['taxInclusive', 'Prices include GST (true or false)'],
   ['announcement', 'Announcement bar (empty to hide)'], ['supportEmail', 'Support email'], ['supportPhone', 'Support phone'], ['whatsapp', 'WhatsApp number'], ['instagram', 'Instagram address'],
   ['businessName', 'Business name'], ['businessAddress', 'Business address'], ['businessState', 'Business state'], ['gstin', 'GSTIN'],
-  ['gaId', 'Google Analytics 4 measurement ID (G-XXXXXXXXXX, empty to turn off)'],
+  ['gaId', 'Google Analytics 4 measurement ID (empty = G-TMDMCRC1C7, off to turn it off)'],
+  ['aiAssistantEnabled', 'Shopping assistant on the store (true or false)'], ['aiModel', 'AI model (empty = claude-opus-5-6)'], ['aiDailyLimit', 'AI answers per day before the free finder takes over'],
+  ['visualSearchEnabled', 'Photo search (true or false, needs an AI key)'], ['recommendationsEnabled', 'Personalised picks (true or false)'],
+  ['cartReminderEnabled', 'Email cart reminders (true or false)'], ['cartReminderHours', 'Hours before the first cart reminder'],
+  ['whatsappAutoEnabled', 'Send WhatsApp order updates automatically (true or false)'], ['whatsappTemplate', 'Approved WhatsApp template name'],
+  ['loyaltyEnabled', 'Loyalty points (true or false)'], ['pointsPer100', 'Points earned per ₹100'], ['pointValuePaise', 'Value of one point in paise'], ['minRedeemPoints', 'Fewest points that can be redeemed'],
+  ['silverAt', 'Silver tier from (points earned)'], ['goldAt', 'Gold tier from'], ['platinumAt', 'Platinum tier from'],
+  ['referralPoints', 'Referral points for both people'], ['birthdayPoints', 'Birthday points'],
 ] as const;
+
+/** The store's Google Analytics 4 property. */
+export const GA_ID = 'G-TMDMCRC1C7';
+
+/** Used until the owner saves a value. */
+export const SETTING_DEFAULTS: Record<string, string> = {
+  aiAssistantEnabled: 'true', aiDailyLimit: '200', visualSearchEnabled: 'true', recommendationsEnabled: 'true',
+  cartReminderEnabled: 'false', cartReminderHours: '4', whatsappAutoEnabled: 'false', whatsappTemplate: 'order_update',
+  loyaltyEnabled: 'false', pointsPer100: '5', pointValuePaise: '50', minRedeemPoints: '100',
+  silverAt: '0', goldAt: '2000', platinumAt: '6000', referralPoints: '100', birthdayPoints: '100',
+};
 
 export type Settings = Record<(typeof SETTING_FIELDS)[number][0], string>;
 
 export async function getSettings(): Promise<Settings> {
   const rows = hasDb() ? await query<{ key: string; value: string }>('select key, value from "Setting"') : [];
-  return { ...Object.fromEntries(SETTING_FIELDS.map(([k]) => [k, ''])), ...Object.fromEntries(rows.map((r) => [r.key, r.value])) } as Settings;
+  const all = { ...Object.fromEntries(SETTING_FIELDS.map(([k]) => [k, SETTING_DEFAULTS[k] ?? ''])), ...Object.fromEntries(rows.map((r) => [r.key, r.value])) } as Settings;
+  // An empty saved box means the store's own property; "off" is not a valid ID, so nothing loads.
+  return { ...all, gaId: all.gaId || GA_ID };
 }

@@ -12,6 +12,8 @@ import BuyBox from '../../components/BuyBox';
 import ProductCard from '../../components/ProductCard';
 import Reviews from '../../components/Reviews';
 import Shell from '../../components/Shell';
+import AskButton from '../../components/AskButton';
+import { Bundle, CompareButton, Picks, SaveButton, ViewTracker } from '../../components/Extras';
 
 type Props = { params: Promise<{ slug: string }> };
 export const generateStaticParams = async () => (await getCatalog()).map((p) => ({ slug: p.slug }));
@@ -38,6 +40,9 @@ export default async function ProductPage({ params }: Props) {
   const about = aboutText(p.description);
   const details = [
     ...(about && about !== p.summary ? [['Description', about]] : []),
+    ...(p.material ? [['Material', p.material]] : []),
+    ...(p.dimensions ? [['Size', p.dimensions]] : []),
+    ...(p.care ? [['Care', p.care]] : []),
     ['Handmade variation', 'Colour, texture, size and finish can vary a little from piece to piece.'],
     ['Delivery and returns', 'Shipping is shown at checkout. See the shipping and returns policy page.'],
   ];
@@ -57,16 +62,20 @@ export default async function ProductPage({ params }: Props) {
           <p className="price big"><strong>{formatINR(p.price)}</strong>{off && <span><s>{formatINR(p.mrp!)}</s> {off}% off</span>}</p>
           {p.summary && <p>{p.summary}</p>}
           {p.stock === 0 ? <p className="notice">Out of stock.</p> : <BuyBox product={p} />}
+          <p className="product-tools"><SaveButton slug={p.slug} /><CompareButton slug={p.slug} /><AskButton name={p.name} /></p>
+          <ViewTracker slug={p.slug} />
           <div className="accordions">
             {details.map(([title, text]) => <details key={title}><summary>{title}</summary><p>{text}</p></details>)}
           </div>
         </div>
       </div>
+      <Bundle slug={p.slug} />
       <Reviews slug={p.slug} />
       <section className="section">
         <h2>You may also like</h2>
         <ul className="grid">{related.map((r) => <ProductCard key={r.slug} product={r} />)}</ul>
       </section>
+      <Picks />
     </Shell>
   );
 }

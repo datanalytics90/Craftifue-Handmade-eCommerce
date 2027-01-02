@@ -15,6 +15,8 @@ export const imageOk = (url: string) => url === '' || url.startsWith('https://')
 export type ProductInput = {
   name: string; categoryId: string; summary: string; description: string; image: string;
   active: boolean; bestseller: boolean; isNew: boolean;
+  material: string; dimensions: string; care: string; pairsWith: string;
+  customRequired: boolean; customLabel: string; customColours: string; customDesigns: string;
   variants: { id?: string; name: string; price: number; mrp: number; stock: number }[];
 };
 
@@ -33,6 +35,8 @@ export function parseProduct(form: FormData): { data?: ProductInput; error?: str
     name: text('name').slice(0, 200), categoryId: text('categoryId'), summary: text('summary').slice(0, 500),
     description: text('description').slice(0, 5000), image: text('image'),
     active: form.has('active'), bestseller: form.has('bestseller'), isNew: form.has('isNew'),
+    material: text('material').slice(0, 300), dimensions: text('dimensions').slice(0, 200), care: text('care').slice(0, 500), pairsWith: text('pairsWith').slice(0, 500),
+    customRequired: form.has('customRequired'), customLabel: text('customLabel').slice(0, 80), customColours: text('customColours').slice(0, 300), customDesigns: text('customDesigns').slice(0, 300),
     variants: variants as ProductInput['variants'],
   } };
 }
@@ -63,6 +67,8 @@ export async function saveProduct(id: string | null, p: ProductInput): Promise<s
     const first = await client.query('select id from "ProductImage" where "productId"=$1 order by "sortOrder" limit 1', [productId]);
     if (first.rows[0] && p.image) await client.query('update "ProductImage" set url=$2, alt=$3 where id=$1', [first.rows[0].id, p.image, p.name]);
     else if (p.image) await client.query('insert into "ProductImage" (id, "productId", url, alt) values ($1,$2,$3,$4)', [randomUUID(), productId, p.image, p.name]);
+    await client.query(`update "Product" set material=$2, dimensions=$3, care=$4, "pairsWith"=$5, "customRequired"=$6, "customLabel"=$7, "customColours"=$8, "customDesigns"=$9 where id=$1`,
+      [productId, p.material, p.dimensions, p.care, p.pairsWith, p.customRequired, p.customLabel, p.customColours, p.customDesigns]);
     await client.query('commit');
     return productId;
   } catch (e) {
