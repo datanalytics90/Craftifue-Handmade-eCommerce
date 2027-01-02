@@ -10,7 +10,7 @@ export default async function Rewards({ userId }: { userId: string }) {
   if (s.loyaltyEnabled !== 'true') return null;
   const me = await account(userId);
   const code = await referralCode(userId);
-  const [u] = await query<{ birthday: string | null }>(`select to_char(birthday, 'DD Mon') birthday from "User" where id = $1`, [userId]);
+  const [u] = await query<{ birthday: string | null }>(`select date_format(birthday, '%d %b') birthday from "User" where id = $1`, [userId]);
   const history = await query<{ id: string; points: number; reason: string }>('select id, points, reason from "LoyaltyEntry" where "userId" = $1 order by "createdAt" desc limit 10', [userId]);
   const next = me.tier === 'Silver' ? ['Gold', Number(s.goldAt)] as const : me.tier === 'Gold' ? ['Platinum', Number(s.platinumAt)] as const : null;
   return (

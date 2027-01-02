@@ -19,7 +19,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
     'select * from "Order" where "accessToken" = $1', [token]) : [];
   if (!o) notFound();
   const items = await query<{ id: string; name: string; variantName: string; quantity: number; price: number; customization: string }>('select * from "OrderItem" where "orderId" = $1', [o.id]);
-  const events = await query<{ id: string; status: string; createdAt: Date }>('select id, status::text, "createdAt" from "OrderEvent" where "orderId" = $1 order by "createdAt"', [o.id]);
+  const events = await query<{ id: string; status: string; createdAt: Date }>('select id, status, "createdAt" from "OrderEvent" where "orderId" = $1 order by "createdAt"', [o.id]);
   const user = await currentCustomer();
   const sums: [string, string][] = [['Subtotal', formatINR(o.subtotal)], ...(o.discount ? [['Discount', `−${formatINR(o.discount)}`] as [string, string]] : []),
     ['Shipping', o.shippingFee ? formatINR(o.shippingFee) : 'Free'], ...(o.codFee ? [['Cash on delivery fee', formatINR(o.codFee)] as [string, string]] : []), [o.taxInclusive ? 'GST included' : 'GST', formatINR(o.tax)]];

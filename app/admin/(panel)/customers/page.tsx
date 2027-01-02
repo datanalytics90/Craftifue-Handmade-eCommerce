@@ -6,7 +6,7 @@ import { toggleCustomer } from '../../actions';
 export default async function Customers() {
   await requireAdmin();
   const rows = await query<{ id: string; name: string; email: string; blocked: boolean; orders: number; spent: number }>(
-    `select u.id, u.name, u.email, u.blocked, count(o.id)::int orders, coalesce(sum(o.total) filter (where o."paymentStatus" = 'PAID'), 0)::int spent
+    `select u.id, u.name, u.email, u.blocked, count(o.id) orders, coalesce(sum(case when o."paymentStatus" = 'PAID' then o.total end), 0) spent
      from "User" u left join "Order" o on o."userId" = u.id where u.role = 'CUSTOMER' group by u.id order by u."createdAt" desc limit 500`);
   return (
     <>

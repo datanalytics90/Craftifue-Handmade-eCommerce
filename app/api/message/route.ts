@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { after } from 'next/server';
-import { hasDb, query } from '@/lib/db';
+import { exec, hasDb } from '@/lib/db';
 import { allow, clientIp } from '@/lib/limit';
 import { notifyAdmin } from '@/lib/notify';
 import { validateContact, validateCustom } from '@/lib/validate';
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const text = custom
     ? ['CUSTOM ORDER', `Item: ${v.productType}`, v.details, v.dimensions && `Size: ${v.dimensions}`, v.colour && `Colour: ${v.colour}`, v.budget && `Budget: ₹${v.budget}`, v.date && `Needed by: ${v.date}`].filter(Boolean).join('\n')
     : v.message;
-  await query('insert into "ContactMessage" (id, name, email, phone, message) values ($1, $2, $3, $4, $5)',
+  await exec('insert into "ContactMessage" (id, name, email, phone, message) values ($1, $2, $3, $4, $5)',
     [randomUUID(), v.name, v.email, v.phone ?? '', text]);
   after(() => notifyAdmin(`${custom ? 'Custom order request' : 'Contact message'} from ${v.name}`,
     [['Name', v.name], ['Email', v.email], ['Phone', v.phone], ['Message', `\n${text}`]], v.email));

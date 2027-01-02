@@ -15,7 +15,7 @@ export default async function Order({ params }: { params: Promise<{ id: string }
   if (!o) notFound();
   const items = await query<{ id: string; name: string; variantName: string; sku: string; quantity: number; price: number; customization: string }>('select * from "OrderItem" where "orderId" = $1', [id]);
   const payments = await query<{ id: string; razorpayPaymentId: string; status: string; amount: number }>('select * from "Payment" where "orderId" = $1', [id]);
-  const events = await query<{ id: string; status: string; note: string; createdAt: Date }>('select id, status::text, note, "createdAt" from "OrderEvent" where "orderId" = $1 order by "createdAt"', [id]);
+  const events = await query<{ id: string; status: string; note: string; createdAt: Date }>('select id, status, note, "createdAt" from "OrderEvent" where "orderId" = $1 order by "createdAt"', [id]);
   const sent = await query<{ id: string; kind: string; status: string; error: string }>('select id, kind, status, error from "WhatsAppLog" where "orderId" = $1', [id]);
   const closed = o.status === 'CANCELLED' || o.status === 'RETURNED';
   return (

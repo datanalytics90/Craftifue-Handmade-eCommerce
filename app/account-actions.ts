@@ -5,7 +5,7 @@ import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { currentCustomer, signInCustomer, signOutCustomer, signUp } from '@/lib/auth';
 import { redeem } from '@/lib/loyalty';
-import { hasDb, query } from '@/lib/db';
+import { exec, hasDb, query } from '@/lib/db';
 import { allow, clientIp } from '@/lib/limit';
 import { notifyAdmin } from '@/lib/notify';
 import { emailReady, MIN_PASSWORD, resetPassword, sendReset } from '@/lib/reset';
@@ -36,7 +36,7 @@ export async function customerSignUp(_: Result, form: FormData): Promise<Result>
   if (!(await allow(`signup:${await ip()}`, 5, 900))) return { error: WAIT };
   if (!(await signUp(name, email, password))) return { error: 'Could not create an account with that email. Try signing in or resetting your password.' };
   const ref = text(form, 'ref').trim();
-  if (/^[0-9a-f]{10}$/.test(ref)) await query('update "User" set "referredBy" = (select id from "User" where "referralCode" = $2) where lower(email) = $1', [email.trim().toLowerCase(), ref]);
+  if (/^[0-9a-f]{10}$/.test(ref)) await exec('update "User" u join "User" friend on friend."referralCode" = $2 set u."referredBy" = friend.id where lower(u.email) = $1', [email.trim().toLowerCase(), ref]);
   after(() => notifyAdmin('New customer account', [['Name', name], ['Email', email.trim()]], email.trim()));
   redirect('/account');
 }
@@ -82,7 +82,7 @@ export async function saveBirthday(_: Result, form: FormData): Promise<Result> {
   const day = text(form, 'birthday');
   if (!user || !/^(19|20)\d\d-\d\d-\d\d$/.test(day) || Number.isNaN(Date.parse(day))) return { error: 'Choose a date.' };
   // Set once, so the birthday points cannot be collected twice by moving the date.
-  const set = await query('update "User" set birthday = $2 where id = $1 and birthday is null returning id', [user.id, day]);
+  const set = await exec('update "User" set birthday = $2 where id = $1 and birthday is null', [user.id, day]);
   revalidatePath('/account');
-  return set.length ? { done: 'Saved.' } : { error: 'Your birthday is already saved. Contact us to change it.' };
+  return set ? { done: 'Saved.' } : { error: 'Your birthday is already saved. Contact us to change it.' };
 }

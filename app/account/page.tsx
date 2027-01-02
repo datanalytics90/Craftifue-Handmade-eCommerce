@@ -14,7 +14,7 @@ export default async function Account() {
   const user = await currentCustomer();
   if (!user) redirect('/sign-in');
   const orders = await query<{ accessToken: string; number: string; total: number; status: string; createdAt: Date }>(
-    'select "accessToken", number, total, status::text, "createdAt" from "Order" where "userId" = $1 order by "createdAt" desc limit 50', [user.id]);
+    'select "accessToken", number, total, status, "createdAt" from "Order" where "userId" = $1 order by "createdAt" desc limit 50', [user.id]);
   return (
     <Shell crumbs={[['Your account']]}>
       <div className="page-head"><h1>Your account</h1></div>

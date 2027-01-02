@@ -16,7 +16,7 @@ export function notifyAdmin(subject: string, fields: [string, unknown][], replyT
 export async function notifyOrder(by: 'accessToken' | 'razorpayOrderId', value: string) {
   if (!emailReady()) return;
   const [o] = await query<{ number: string; email: string; total: number; paymentMethod: string; paymentStatus: string; shipping: Record<string, string> }>(
-    `select number, email, total, "paymentMethod"::text "paymentMethod", "paymentStatus"::text "paymentStatus", shipping from "Order" where "${by}" = $1 and status <> 'PENDING_PAYMENT'`, [value]);
+    `select number, email, total, "paymentMethod", "paymentStatus", shipping from "Order" where "${by}" = $1 and status <> 'PENDING_PAYMENT'`, [value]);
   if (!o || !(await allow(`order-mail:${o.number}`, 1, 30 * 86400))) return;
   const s = o.shipping;
   await notifyAdmin(`New order ${o.number}: ${formatINR(o.total)}`, [

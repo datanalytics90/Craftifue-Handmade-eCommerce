@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { randomUUID } from 'node:crypto';
-import { query } from './db';
+import { exec, query } from './db';
 import { find, type Item, type Pick } from './finder';
 import { askGemini, GEMINI_MODEL } from './gemini';
 import { askOpenAi, OPENAI_MODEL } from './openai';
@@ -125,7 +125,7 @@ export async function ask(session: string, turns: Turn[], photo: Photo | null): 
         : picks.length ? 'Here is what I found in the shop.' : faq ?? 'I could not find that. Our team can help you.',
     };
   }
-  await query('insert into "AiQuestion" (id, session, question, answer, mode, answered) values ($1,$2,$3,$4,$5,$6)',
+  await exec('insert into "AiQuestion" (id, session, question, answer, mode, answered) values ($1,$2,$3,$4,$5,$6)',
     [randomUUID(), session, (photo ? '[photo] ' : '') + question, reply.answer, reply.mode, !reply.handover]);
   return reply;
 }

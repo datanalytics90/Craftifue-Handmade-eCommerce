@@ -1,0 +1,498 @@
+-- MySQL 8 / MariaDB 10.5+ schema of the store. Safe to run again: existing tables are left alone.
+-- utf8mb4_bin keeps comparisons case sensitive, as they were in Postgres.
+set session sql_mode = 'ANSI_QUOTES,STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION';
+
+CREATE TABLE IF NOT EXISTS "User" (
+  "id" VARCHAR(191) NOT NULL,
+  "email" VARCHAR(191) NOT NULL,
+  "name" MEDIUMTEXT NOT NULL,
+  "phone" MEDIUMTEXT NULL,
+  "passwordHash" MEDIUMTEXT NOT NULL,
+  "role" ENUM('CUSTOMER','STAFF','ADMIN') NOT NULL DEFAULT 'CUSTOMER',
+  "blocked" BOOLEAN NOT NULL DEFAULT FALSE,
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  "mobile" VARCHAR(191) NULL,
+  "birthday" DATE NULL,
+  "referralCode" VARCHAR(191) NULL,
+  "referredBy" MEDIUMTEXT NULL,
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "User_email_key" ("email"),
+  UNIQUE KEY "User_mobile_key" ("mobile"),
+  UNIQUE KEY "User_referralCode_key" ("referralCode")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Category" (
+  "id" VARCHAR(191) NOT NULL,
+  "name" MEDIUMTEXT NOT NULL,
+  "slug" VARCHAR(191) NOT NULL,
+  "description" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "image" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "sortOrder" INT NOT NULL DEFAULT 0,
+  "active" BOOLEAN NOT NULL DEFAULT TRUE,
+  "showInMenu" BOOLEAN NOT NULL DEFAULT TRUE,
+  "parentId" VARCHAR(191) NULL,
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "Category_slug_key" ("slug"),
+  CONSTRAINT "Category_parentId_fkey" FOREIGN KEY ("parentId") REFERENCES "Category" (id) ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Product" (
+  "id" VARCHAR(191) NOT NULL,
+  "name" MEDIUMTEXT NOT NULL,
+  "slug" VARCHAR(191) NOT NULL,
+  "summary" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "description" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "categoryId" VARCHAR(191) NOT NULL,
+  "specs" JSON NOT NULL DEFAULT ('[]'),
+  "tags" JSON NULL DEFAULT ('[]'),
+  "gstRate" INT NOT NULL DEFAULT 18,
+  "hsn" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "price" INT NOT NULL DEFAULT 0,
+  "mrp" INT NOT NULL DEFAULT 0,
+  "stock" INT NOT NULL DEFAULT 0,
+  "soldCount" INT NOT NULL DEFAULT 0,
+  "rating" DOUBLE NOT NULL DEFAULT 0,
+  "reviewCount" INT NOT NULL DEFAULT 0,
+  "bestseller" BOOLEAN NOT NULL DEFAULT FALSE,
+  "isNew" BOOLEAN NOT NULL DEFAULT FALSE,
+  "trending" BOOLEAN NOT NULL DEFAULT FALSE,
+  "featured" BOOLEAN NOT NULL DEFAULT FALSE,
+  "customLabel" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "customRequired" BOOLEAN NOT NULL DEFAULT FALSE,
+  "customMaxLength" INT NOT NULL DEFAULT 40,
+  "returnable" BOOLEAN NOT NULL DEFAULT TRUE,
+  "dispatchDays" INT NOT NULL DEFAULT 2,
+  "seoTitle" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "seoDescription" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "active" BOOLEAN NOT NULL DEFAULT TRUE,
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  "updatedAt" DATETIME(3) NOT NULL,
+  "material" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "dimensions" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "care" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "customColours" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "customDesigns" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "pairsWith" MEDIUMTEXT NOT NULL DEFAULT (''),
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "Product_slug_key" ("slug"),
+  KEY "Product_categoryId_idx" ("categoryId"),
+  KEY "Product_active_createdAt_idx" ("active", "createdAt"),
+  KEY "Product_price_idx" ("price"),
+  CONSTRAINT "Product_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "Category" (id) ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Variant" (
+  "id" VARCHAR(191) NOT NULL,
+  "productId" VARCHAR(191) NOT NULL,
+  "name" MEDIUMTEXT NOT NULL,
+  "sku" VARCHAR(191) NOT NULL,
+  "price" INT NOT NULL,
+  "mrp" INT NOT NULL,
+  "stock" INT NOT NULL DEFAULT 0,
+  "sortOrder" INT NOT NULL DEFAULT 0,
+  "active" BOOLEAN NOT NULL DEFAULT TRUE,
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "Variant_sku_key" ("sku"),
+  KEY "Variant_productId_idx" ("productId"),
+  CONSTRAINT "Variant_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product" (id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "ProductImage" (
+  "id" VARCHAR(191) NOT NULL,
+  "productId" VARCHAR(191) NOT NULL,
+  "url" MEDIUMTEXT NOT NULL,
+  "alt" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "sortOrder" INT NOT NULL DEFAULT 0,
+  PRIMARY KEY ("id"),
+  KEY "ProductImage_productId_idx" ("productId"),
+  CONSTRAINT "ProductImage_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product" (id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Order" (
+  "id" VARCHAR(191) NOT NULL,
+  "number" VARCHAR(191) NOT NULL,
+  "accessToken" VARCHAR(191) NOT NULL,
+  "idempotencyKey" VARCHAR(191) NOT NULL,
+  "userId" VARCHAR(191) NULL,
+  "email" VARCHAR(191) NOT NULL,
+  "phone" MEDIUMTEXT NOT NULL,
+  "shipping" JSON NOT NULL,
+  "status" ENUM('PENDING_PAYMENT','CONFIRMED','PROCESSING','PACKED','SHIPPED','DELIVERED','CANCELLED','RETURNED') NOT NULL,
+  "paymentMethod" ENUM('RAZORPAY','COD') NOT NULL,
+  "paymentStatus" ENUM('PENDING','PAID','FAILED','PARTIALLY_REFUNDED','REFUNDED') NOT NULL DEFAULT 'PENDING',
+  "subtotal" INT NOT NULL,
+  "discount" INT NOT NULL DEFAULT 0,
+  "shippingFee" INT NOT NULL DEFAULT 0,
+  "codFee" INT NOT NULL DEFAULT 0,
+  "tax" INT NOT NULL DEFAULT 0,
+  "taxInclusive" BOOLEAN NOT NULL DEFAULT TRUE,
+  "total" INT NOT NULL,
+  "couponCode" MEDIUMTEXT NULL,
+  "razorpayOrderId" VARCHAR(191) NULL,
+  "courier" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "trackingNumber" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "trackingUrl" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "notes" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "stockHeld" BOOLEAN NOT NULL DEFAULT TRUE,
+  "expiresAt" DATETIME(3) NULL,
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  "deliveredAt" DATETIME(3) NULL,
+  "whatsappOptIn" BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "Order_number_key" ("number"),
+  UNIQUE KEY "Order_accessToken_key" ("accessToken"),
+  UNIQUE KEY "Order_idempotencyKey_key" ("idempotencyKey"),
+  UNIQUE KEY "Order_razorpayOrderId_key" ("razorpayOrderId"),
+  KEY "Order_userId_idx" ("userId"),
+  KEY "Order_email_idx" ("email"),
+  KEY "Order_createdAt_idx" ("createdAt"),
+  KEY "Order_status_expiresAt_idx" ("status", "expiresAt"),
+  CONSTRAINT "Order_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" (id) ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "OrderItem" (
+  "id" VARCHAR(191) NOT NULL,
+  "orderId" VARCHAR(191) NOT NULL,
+  "variantId" VARCHAR(191) NULL,
+  "productId" VARCHAR(191) NOT NULL,
+  "name" MEDIUMTEXT NOT NULL,
+  "variantName" MEDIUMTEXT NOT NULL,
+  "sku" MEDIUMTEXT NOT NULL,
+  "image" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "hsn" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "price" INT NOT NULL,
+  "quantity" INT NOT NULL,
+  "gstRate" INT NOT NULL,
+  "taxAmount" INT NOT NULL,
+  "customization" MEDIUMTEXT NOT NULL DEFAULT (''),
+  PRIMARY KEY ("id"),
+  KEY "OrderItem_orderId_idx" ("orderId"),
+  KEY "OrderItem_productId_idx" ("productId"),
+  CONSTRAINT "OrderItem_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order" (id) ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT "OrderItem_variantId_fkey" FOREIGN KEY ("variantId") REFERENCES "Variant" (id) ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "OrderEvent" (
+  "id" VARCHAR(191) NOT NULL,
+  "orderId" VARCHAR(191) NOT NULL,
+  "status" ENUM('PENDING_PAYMENT','CONFIRMED','PROCESSING','PACKED','SHIPPED','DELIVERED','CANCELLED','RETURNED') NOT NULL,
+  "note" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY ("id"),
+  KEY "OrderEvent_orderId_idx" ("orderId"),
+  CONSTRAINT "OrderEvent_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order" (id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Payment" (
+  "id" VARCHAR(191) NOT NULL,
+  "orderId" VARCHAR(191) NOT NULL,
+  "provider" MEDIUMTEXT NOT NULL,
+  "razorpayPaymentId" VARCHAR(191) NULL,
+  "method" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "amount" INT NOT NULL,
+  "status" MEDIUMTEXT NOT NULL,
+  "error" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "Payment_razorpayPaymentId_key" ("razorpayPaymentId"),
+  KEY "Payment_orderId_idx" ("orderId"),
+  CONSTRAINT "Payment_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order" (id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Refund" (
+  "id" VARCHAR(191) NOT NULL,
+  "orderId" VARCHAR(191) NOT NULL,
+  "razorpayRefundId" VARCHAR(191) NULL,
+  "paymentId" MEDIUMTEXT NULL,
+  "amount" INT NOT NULL,
+  "reason" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "status" ENUM('PENDING','PROCESSED','FAILED') NOT NULL DEFAULT 'PENDING',
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "Refund_razorpayRefundId_key" ("razorpayRefundId"),
+  CONSTRAINT "Refund_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order" (id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "ReturnRequest" (
+  "id" VARCHAR(191) NOT NULL,
+  "orderId" VARCHAR(191) NOT NULL,
+  "userId" VARCHAR(191) NOT NULL,
+  "reason" MEDIUMTEXT NOT NULL,
+  "details" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "status" ENUM('REQUESTED','APPROVED','REJECTED','COMPLETED') NOT NULL DEFAULT 'REQUESTED',
+  "adminNote" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY ("id"),
+  CONSTRAINT "ReturnRequest_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order" (id) ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT "ReturnRequest_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" (id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Review" (
+  "id" VARCHAR(191) NOT NULL,
+  "productId" VARCHAR(191) NOT NULL,
+  "userId" VARCHAR(191) NULL,
+  "author" MEDIUMTEXT NOT NULL,
+  "rating" INT NOT NULL,
+  "title" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "body" MEDIUMTEXT NOT NULL,
+  "status" ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  "verified" BOOLEAN NOT NULL DEFAULT FALSE,
+  "sample" BOOLEAN NOT NULL DEFAULT FALSE,
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  "media" JSON NOT NULL DEFAULT ('[]'),
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "Review_productId_userId_key" ("productId", "userId"),
+  CONSTRAINT "Review_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product" (id) ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT "Review_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" (id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "WishlistItem" (
+  "userId" VARCHAR(191) NOT NULL,
+  "productId" VARCHAR(191) NOT NULL,
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY ("userId", "productId"),
+  CONSTRAINT "WishlistItem_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" (id) ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT "WishlistItem_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product" (id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Session" (
+  "id" VARCHAR(191) NOT NULL,
+  "userId" VARCHAR(191) NOT NULL,
+  "expiresAt" DATETIME(3) NOT NULL,
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY ("id"),
+  KEY "Session_userId_idx" ("userId"),
+  CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" (id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "PasswordReset" (
+  "id" VARCHAR(191) NOT NULL,
+  "userId" VARCHAR(191) NOT NULL,
+  "expiresAt" DATETIME(3) NOT NULL,
+  "usedAt" DATETIME(3) NULL,
+  PRIMARY KEY ("id"),
+  CONSTRAINT "PasswordReset_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" (id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Address" (
+  "id" VARCHAR(191) NOT NULL,
+  "userId" VARCHAR(191) NOT NULL,
+  "name" MEDIUMTEXT NOT NULL,
+  "phone" MEDIUMTEXT NOT NULL,
+  "line1" MEDIUMTEXT NOT NULL,
+  "line2" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "landmark" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "city" MEDIUMTEXT NOT NULL,
+  "state" MEDIUMTEXT NOT NULL,
+  "pincode" MEDIUMTEXT NOT NULL,
+  "isDefault" BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY ("id"),
+  KEY "Address_userId_idx" ("userId"),
+  CONSTRAINT "Address_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" (id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "AbandonedCart" (
+  "id" VARCHAR(191) NOT NULL,
+  "email" VARCHAR(191) NOT NULL,
+  "items" JSON NOT NULL,
+  "value" INT NOT NULL,
+  "consent" BOOLEAN NOT NULL DEFAULT FALSE,
+  "remindedAt" DATETIME(3) NULL,
+  "recovered" BOOLEAN NOT NULL DEFAULT FALSE,
+  "updatedAt" DATETIME(3) NOT NULL,
+  "remindCount" INT NOT NULL DEFAULT 0,
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "AbandonedCart_email_key" ("email")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "AiQuestion" (
+  "id" VARCHAR(191) NOT NULL,
+  "session" MEDIUMTEXT NOT NULL,
+  "question" MEDIUMTEXT NOT NULL,
+  "answer" MEDIUMTEXT NOT NULL,
+  "mode" MEDIUMTEXT NOT NULL,
+  "answered" BOOLEAN NOT NULL,
+  "correct" BOOLEAN NULL,
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY ("id")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Banner" (
+  "id" VARCHAR(191) NOT NULL,
+  "placement" ENUM('HERO','PROMO','GALLERY') NOT NULL,
+  "title" MEDIUMTEXT NOT NULL,
+  "subtitle" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "ctaLabel" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "href" MEDIUMTEXT NOT NULL DEFAULT ('/shop'),
+  "image" MEDIUMTEXT NOT NULL,
+  "tone" MEDIUMTEXT NOT NULL DEFAULT ('rani'),
+  "sortOrder" INT NOT NULL DEFAULT 0,
+  "active" BOOLEAN NOT NULL DEFAULT TRUE,
+  "endsAt" DATETIME(3) NULL,
+  "startsAt" DATETIME(3) NULL,
+  PRIMARY KEY ("id")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "ContactMessage" (
+  "id" VARCHAR(191) NOT NULL,
+  "name" MEDIUMTEXT NOT NULL,
+  "email" MEDIUMTEXT NOT NULL,
+  "phone" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "message" MEDIUMTEXT NOT NULL,
+  "handled" BOOLEAN NOT NULL DEFAULT FALSE,
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  "handledAt" DATETIME(3) NULL,
+  PRIMARY KEY ("id")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "ContentPage" (
+  "id" VARCHAR(191) NOT NULL,
+  "slug" VARCHAR(191) NOT NULL,
+  "title" MEDIUMTEXT NOT NULL,
+  "body" MEDIUMTEXT NOT NULL,
+  "updatedAt" DATETIME(3) NOT NULL,
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "ContentPage_slug_key" ("slug")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Coupon" (
+  "id" VARCHAR(191) NOT NULL,
+  "code" VARCHAR(191) NOT NULL,
+  "description" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "type" ENUM('PERCENT','FLAT','FREE_SHIPPING') NOT NULL,
+  "value" INT NOT NULL DEFAULT 0,
+  "minSubtotal" INT NOT NULL DEFAULT 0,
+  "maxDiscount" INT NOT NULL DEFAULT 0,
+  "usageLimit" INT NOT NULL DEFAULT 0,
+  "perUserLimit" INT NOT NULL DEFAULT 0,
+  "usedCount" INT NOT NULL DEFAULT 0,
+  "startsAt" DATETIME(3) NULL,
+  "endsAt" DATETIME(3) NULL,
+  "active" BOOLEAN NOT NULL DEFAULT TRUE,
+  "showOnSite" BOOLEAN NOT NULL DEFAULT FALSE,
+  "ownerEmail" MEDIUMTEXT NULL,
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "Coupon_code_key" ("code")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "EmailLog" (
+  "id" VARCHAR(191) NOT NULL,
+  "to" MEDIUMTEXT NOT NULL,
+  "subject" MEDIUMTEXT NOT NULL,
+  "status" MEDIUMTEXT NOT NULL,
+  "error" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY ("id")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Event" (
+  "id" BIGINT NOT NULL AUTO_INCREMENT,
+  "type" VARCHAR(191) NOT NULL,
+  "session" MEDIUMTEXT NOT NULL,
+  "productId" MEDIUMTEXT NULL,
+  "value" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY ("id"),
+  KEY "Event_type_time" ("type", "createdAt")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Faq" (
+  "id" VARCHAR(191) NOT NULL,
+  "question" MEDIUMTEXT NOT NULL,
+  "answer" MEDIUMTEXT NOT NULL,
+  "sortOrder" INT NOT NULL DEFAULT 0,
+  PRIMARY KEY ("id")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "HomeSection" (
+  "id" VARCHAR(191) NOT NULL,
+  "type" ENUM('HERO','CATEGORIES','PRODUCTS','PROMO','REVIEWS','GALLERY','NEWSLETTER') NOT NULL,
+  "title" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "subtitle" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "source" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "sortOrder" INT NOT NULL DEFAULT 0,
+  "active" BOOLEAN NOT NULL DEFAULT TRUE,
+  PRIMARY KEY ("id")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "LoyaltyEntry" (
+  "id" VARCHAR(191) NOT NULL,
+  "userId" VARCHAR(191) NOT NULL,
+  "points" INT NOT NULL,
+  "reason" MEDIUMTEXT NOT NULL,
+  "ref" VARCHAR(191) NOT NULL,
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "LoyaltyEntry_ref_key" ("ref"),
+  KEY "LoyaltyEntry_user" ("userId")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "PincodeRule" (
+  "id" VARCHAR(191) NOT NULL,
+  "prefix" VARCHAR(191) NOT NULL,
+  "label" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "serviceable" BOOLEAN NOT NULL DEFAULT TRUE,
+  "codAvailable" BOOLEAN NOT NULL DEFAULT TRUE,
+  "fee" INT NULL,
+  "minDays" INT NOT NULL DEFAULT 3,
+  "maxDays" INT NOT NULL DEFAULT 7,
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "PincodeRule_prefix_key" ("prefix")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "RateLimit" (
+  "key" VARCHAR(191) NOT NULL,
+  "count" INT NOT NULL,
+  "resetAt" DATETIME(3) NOT NULL,
+  PRIMARY KEY ("key")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Setting" (
+  "key" VARCHAR(191) NOT NULL,
+  "value" MEDIUMTEXT NOT NULL,
+  PRIMARY KEY ("key")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Subscriber" (
+  "id" VARCHAR(191) NOT NULL,
+  "email" VARCHAR(191) NOT NULL,
+  "active" BOOLEAN NOT NULL DEFAULT TRUE,
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "Subscriber_email_key" ("email")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "WebhookEvent" (
+  "id" VARCHAR(191) NOT NULL,
+  "event" MEDIUMTEXT NOT NULL,
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY ("id")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "WhatsAppLog" (
+  "id" VARCHAR(191) NOT NULL,
+  "orderId" VARCHAR(191) NOT NULL,
+  "kind" VARCHAR(191) NOT NULL,
+  "status" MEDIUMTEXT NOT NULL,
+  "error" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY ("id"),
+  UNIQUE KEY "WhatsAppLog_orderId_kind_key" ("orderId", "kind")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Two tables the live database holds that the site does not read; kept so no data is lost in the move.
+CREATE TABLE IF NOT EXISTS "OtpCode" (
+  "phone" VARCHAR(191) NOT NULL, "codeHash" MEDIUMTEXT NOT NULL, "expiresAt" DATETIME(3) NOT NULL, "attempts" INT NOT NULL DEFAULT 0,
+  PRIMARY KEY ("phone")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS "Vendor" (
+  "id" VARCHAR(191) NOT NULL, "name" MEDIUMTEXT NOT NULL, "category" VARCHAR(191) NOT NULL, "tags" JSON NULL DEFAULT ('[]'),
+  "city" VARCHAR(191) NOT NULL DEFAULT '', "country" MEDIUMTEXT NOT NULL DEFAULT ('India'), "phone" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "email" MEDIUMTEXT NOT NULL DEFAULT (''), "whatsapp" MEDIUMTEXT NOT NULL DEFAULT (''), "instagram" MEDIUMTEXT NOT NULL DEFAULT (''),
+  "website" MEDIUMTEXT NOT NULL DEFAULT (''), "description" MEDIUMTEXT NOT NULL DEFAULT (''), "rating" DOUBLE NOT NULL DEFAULT 0,
+  "reviewCount" INT NOT NULL DEFAULT 0, "responseRate" INT NOT NULL DEFAULT 0, "qualityScore" DOUBLE NOT NULL DEFAULT 0,
+  "source" MEDIUMTEXT NOT NULL DEFAULT ('manual'), "status" ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  "createdAt" DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), "updatedAt" DATETIME(3) NOT NULL,
+  PRIMARY KEY ("id"), KEY "Vendor_category_city_idx" ("category", "city"), KEY "Vendor_qualityScore_idx" ("qualityScore")
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

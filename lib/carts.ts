@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { cartTotals, parseCart } from './cart';
 import type { Product } from './filter';
-import { query } from './db';
+import { exec } from './db';
 
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -13,9 +13,9 @@ export async function saveCart(input: { email?: unknown; consent?: unknown; line
   const { lines, subtotal } = cartTotals(parseCart(JSON.stringify(input.lines ?? [])), catalogue);
   if (!lines.length) return { ok: false, error: 'Your cart is empty.' };
   const items = JSON.stringify(lines.map((l) => ({ slug: l.product.slug, name: l.product.name, qty: l.qty, price: l.price })));
-  const now = `(now() at time zone 'utc')`;
+  const now = 'utc_timestamp(3)';
   // The email column is unique, so a returning shopper reopens the same row.
-  await query(`insert into "AbandonedCart" (id, email, items, value, consent, "updatedAt") values ($4, $1, $2::jsonb, $3, true, ${now})
-    on conflict (email) do update set items = $2::jsonb, value = $3, consent = true, recovered = false, "updatedAt" = ${now}`, [email, items, subtotal, randomUUID()]);
+  await exec(`insert into "AbandonedCart" (id, email, items, value, consent, "updatedAt") values ($4, $1, $2, $3, true, ${now})
+    on duplicate key update items = $2, value = $3, consent = true, recovered = false, "updatedAt" = ${now}`, [email, items, subtotal, randomUUID()]);
   return { ok: true };
 }

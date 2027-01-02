@@ -1,5 +1,5 @@
 import { after } from 'next/server';
-import { hasDb, query } from '@/lib/db';
+import { exec, hasDb, query } from '@/lib/db';
 import { notifyOrder } from '@/lib/notify';
 import { markPaid } from '@/lib/orders';
 import { webhookSignatureOk } from '@/lib/razorpay';
@@ -21,6 +21,6 @@ export async function POST(req: Request) {
     });
   }
   // Recorded only after the work succeeds, so a failure is retried by Razorpay.
-  if (id) await query('insert into "WebhookEvent" (id, event) values ($1, $2) on conflict do nothing', [id, String(data.event)]);
+  if (id) await exec('insert into "WebhookEvent" (id, event) values ($1, $2) on duplicate key update id = id', [id, String(data.event)]);
   return Response.json({ ok: true });
 }

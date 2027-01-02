@@ -8,8 +8,8 @@ export default async function Orders() {
   await requireAdmin();
   await releaseExpired();
   const rows = await query<{ id: string; number: string; email: string; total: number; status: string; paymentStatus: string; paymentMethod: string; createdAt: Date; items: string }>(
-    `select o.id, o.number, o.email, o.total, o.status::text, o."paymentStatus"::text, o."paymentMethod"::text, o."createdAt",
-     (select string_agg(i.name || ' × ' || i.quantity, ', ') from "OrderItem" i where i."orderId" = o.id) items
+    `select o.id, o.number, o.email, o.total, o.status, o."paymentStatus", o."paymentMethod", o."createdAt",
+     (select group_concat(i.name || ' × ' || i.quantity separator ', ') from "OrderItem" i where i."orderId" = o.id) items
      from "Order" o order by o."createdAt" desc limit 200`);
   return (
     <>

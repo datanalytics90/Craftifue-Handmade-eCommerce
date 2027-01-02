@@ -1,6 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { query } from './db';
-import { tx } from './orders';
+import { exec, query, tx } from './db';
 import { getSettings, type Settings } from './settings';
 
 const BONUS = { Silver: 0, Gold: 10, Platinum: 20 } as const;
@@ -15,11 +14,11 @@ export const pointsFor = (spentPaise: number, tier: Tier, s: Settings) =>
 
 /** `ref` is unique, so the same event can never add points twice. */
 const add = (userId: string, points: number, reason: string, ref: string) =>
-  query('insert into "LoyaltyEntry" (id, "userId", points, reason, ref) values ($1,$2,$3,$4,$5) on conflict (ref) do nothing', [randomUUID(), userId, points, reason, ref]);
+  exec('insert into "LoyaltyEntry" (id, "userId", points, reason, ref) values ($1,$2,$3,$4,$5) on duplicate key update id = id', [randomUUID(), userId, points, reason, ref]);
 
 export async function account(userId: string) {
-  const [row] = await query<{ balance: number; earned: number }>(`select coalesce(sum(points), 0)::int balance,
-    coalesce(sum(points) filter (where points > 0), 0)::int earned from "LoyaltyEntry" where "userId" = $1`, [userId]);
+  const [row] = await query<{ balance: number; earned: number }>(`select coalesce(sum(points), 0) balance,
+    coalesce(sum(case when points > 0 then points end), 0) earned from "LoyaltyEntry" where "userId" = $1`, [userId]);
   return { ...row, tier: tierFor(row.earned, await getSettings()) };
 }
 
@@ -28,7 +27,7 @@ export async function orderPoints(orderId: string) {
   const s = await getSettings();
   if (s.loyaltyEnabled !== 'true') return;
   const [o] = await query<{ userId: string | null; number: string; status: string; spent: number }>(
-    'select "userId", number, status::text status, (subtotal - discount) spent from "Order" where id = $1', [orderId]);
+    'select "userId", number, status, (subtotal - discount) spent from "Order" where id = $1', [orderId]);
   if (!o?.userId) return;
   if (o.status === 'DELIVERED') {
     await add(o.userId, pointsFor(o.spent, (await account(o.userId)).tier, s), `Order ${o.number}`, `order:${orderId}`);
@@ -38,8 +37,9 @@ export async function orderPoints(orderId: string) {
       await add(u.referredBy, Number(s.referralPoints), 'A friend placed their first order', `referrer:${o.userId}`);
     }
   } else if (o.status === 'RETURNED') {
-    await query(`insert into "LoyaltyEntry" (id, "userId", points, reason, ref)
-      select $1, "userId", -points, 'Order returned', $3 from "LoyaltyEntry" where ref = $2 on conflict (ref) do nothing`, [randomUUID(), `order:${orderId}`, `return:${orderId}`]);
+    await exec(`insert into "LoyaltyEntry" (id, "userId", points, reason, ref)
+      select * from (select $1 as id, "userId", -points as points, 'Order returned' as reason, $3 as ref from "LoyaltyEntry" where ref = $2) as taken
+      on duplicate key update id = "LoyaltyEntry".id`, [randomUUID(), `order:${orderId}`, `return:${orderId}`]);
   }
 }
 
@@ -53,19 +53,19 @@ export async function redeem(user: { id: string; email: string }, points: number
   const code = `RW-${randomBytes(4).toString('hex').toUpperCase()}`;
   return tx(async (c) => {
     // One redemption at a time per customer, so a balance cannot be spent twice.
-    await c.query('select pg_advisory_xact_lock(hashtext($1))', [user.id]);
-    const { rows: [b] } = await c.query('select coalesce(sum(points), 0)::int n from "LoyaltyEntry" where "userId" = $1', [user.id]);
+    await c.query('select id from "User" where id = $1 for update', [user.id]);
+    const [b] = await c.query<{ n: number }>('select coalesce(sum(points), 0) n from "LoyaltyEntry" where "userId" = $1', [user.id]);
     if (b.n < points) return { error: 'You do not have that many points.' };
-    await c.query(`insert into "Coupon" (id, code, description, type, value, "minSubtotal", "usageLimit", "ownerEmail", "endsAt")
-      values ($1,$2,'Reward points','FLAT',$3,$3,1,$4, (now() at time zone 'utc') + interval '90 days')`, [randomUUID(), code, value, user.email.toLowerCase()]);
-    await c.query('insert into "LoyaltyEntry" (id, "userId", points, reason, ref) values ($1,$2,$3,$4,$5)', [randomUUID(), user.id, -points, `Coupon ${code}`, `redeem:${code}`]);
+    await c.exec(`insert into "Coupon" (id, code, description, type, value, "minSubtotal", "usageLimit", "ownerEmail", "endsAt")
+      values ($1,$2,'Reward points','FLAT',$3,$3,1,$4, date_add(utc_timestamp(3), interval 90 day))`, [randomUUID(), code, value, user.email.toLowerCase()]);
+    await c.exec('insert into "LoyaltyEntry" (id, "userId", points, reason, ref) values ($1,$2,$3,$4,$5)', [randomUUID(), user.id, -points, `Coupon ${code}`, `redeem:${code}`]);
     return { code };
   });
 }
 
 export async function referralCode(userId: string): Promise<string> {
-  const [u] = await query<{ referralCode: string }>(`update "User" set "referralCode" = coalesce("referralCode", $2) where id = $1 returning "referralCode"`,
-    [userId, randomBytes(5).toString('hex')]);
+  await exec('update "User" set "referralCode" = coalesce("referralCode", $2) where id = $1', [userId, randomBytes(5).toString('hex')]);
+  const [u] = await query<{ referralCode: string }>('select "referralCode" from "User" where id = $1', [userId]);
   return u.referralCode;
 }
 
@@ -73,8 +73,10 @@ export async function referralCode(userId: string): Promise<string> {
 export async function birthdayPoints(): Promise<number> {
   const s = await getSettings();
   if (s.loyaltyEnabled !== 'true') return 0;
-  const users = await query<{ id: string; year: number }>(`select id, extract(year from now() at time zone 'Asia/Kolkata')::int "year" from "User"
-    where to_char(birthday, 'MM-DD') = to_char(now() at time zone 'Asia/Kolkata', 'MM-DD') and not blocked
+  // India has no daylight saving, so its date is UTC plus 330 minutes.
+  const today = 'date_add(utc_timestamp(), interval 330 minute)';
+  const users = await query<{ id: string; year: number }>(`select id, year(${today}) "year" from "User"
+    where date_format(birthday, '%m-%d') = date_format(${today}, '%m-%d') and not blocked
     and exists (select 1 from "Order" o where o."userId" = "User".id and o.status = 'DELIVERED')`);
   for (const u of users) await add(u.id, Number(s.birthdayPoints), 'Happy birthday', `birthday:${u.id}:${u.year}`);
   return users.length;
