@@ -584,3 +584,4 @@ html { scroll-behavior: smooth; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { .card:hover, .benefits li:hover, .pill:not(:disabled):hover { transform: none; translate: none; } }
+.nudge { font: 600 13px var(--ui); color: #a8482a; }

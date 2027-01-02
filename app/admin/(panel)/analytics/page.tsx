@@ -28,11 +28,11 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
       <h2>Cart reminders</h2>
       <div className="stats">
         <div><b>{m.carts.reminded}</b>Carts reminded</div>
-        <div><b>{m.reminders.orders}</b>Orders within 7 days of a reminder</div>
-        <div><b>{formatINR(m.reminders.revenue)}</b>Revenue from those orders</div>
-        <div><b>{pct(m.reminders.orders, m.carts.reminded)}</b>Reminder recovery rate</div>
+        <div><b>{m.reminders.orders}</b>Orders after a reminder (7 days)</div>
+        <div><b>{formatINR(m.reminders.revenue)}</b>Sales after a reminder</div>
+        <div><b>{pct(m.reminders.orders, m.carts.reminded)}</b>Reminded carts that ordered</div>
       </div>
-      <p>These orders followed a reminder; some shoppers may have bought anyway. Counting starts when this report went live.</p>
+      <p>An order counts when it is placed within 7 days of a reminder to the same email. Some of these shoppers might have bought without it. Counting starts the day this report went live.</p>
       <h2>Product performance</h2>
       <div className="scroll"><table>
         <thead><tr><th>Product</th><th>Views</th><th>Added to cart</th><th>Units sold</th><th>Sales</th></tr></thead>

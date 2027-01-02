@@ -1,13 +1,13 @@
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { pool, query } from './db';
-import { memberPerks } from './loyalty';
+import { checkoutPerks, earlyHours } from './loyalty';
 import { codAllowed, totals, type Coupon, type Totals } from './pricing';
 import { getSettings } from './settings';
 
 export type CartLine = { slug: string; qty: number; v?: string; note?: string };
 export type QuoteLine = { productId: string; variantId: string; slug: string; name: string; variantName: string; sku: string; image: string; hsn: string; price: number; quantity: number; gstRate: number; note: string };
-export type Quote = Totals & { lines: QuoteLine[]; errors: string[]; couponCode: string | null; couponMessage: string; codOk: boolean; ordering: boolean; memberTier: string | null };
+export type Quote = Totals & { lines: QuoteLine[]; errors: string[]; couponCode: string | null; couponMessage: string; codOk: boolean; ordering: boolean; discountLabel: string; nudge: string };
 export type Shipping = { name: string; phone: string; line1: string; line2: string; landmark: string; city: string; state: string; pincode: string };
 
 const NOW = `(now() at time zone 'utc')`;
@@ -67,9 +67,10 @@ export async function releaseExpired() {
   }
 }
 
-async function findCoupon(code: string, email: string): Promise<{ coupon?: Coupon; message: string }> {
+async function findCoupon(code: string, email: string, early: number): Promise<{ coupon?: Coupon; message: string }> {
   const [c] = await query<Coupon & { usageLimit: number; usedCount: number; perUserLimit: number; ownerEmail: string | null }>(
-    `select * from "Coupon" where code = $1 and active and ("startsAt" is null or "startsAt" <= ${NOW}) and ("endsAt" is null or "endsAt" > ${NOW})`, [code]);
+    `select * from "Coupon" where code = $1 and active and ("startsAt" is null or "startsAt" <= ${NOW} or ("showOnSite" and "startsAt" <= ${NOW} + make_interval(hours => $2)))
+      and ("endsAt" is null or "endsAt" > ${NOW})`, [code, early]);
   if (!c || (c.usageLimit > 0 && c.usedCount >= c.usageLimit)) return { message: 'This code is not valid.' };
   if (c.ownerEmail && c.ownerEmail !== email.toLowerCase()) return { message: 'Sign in with the account that owns this reward code.' };
   if (c.perUserLimit > 0 && email) {
@@ -105,8 +106,8 @@ export async function quote(cart: CartLine[], opts: { coupon?: string; pincode?:
     : undefined;
   if (pin && !pin.serviceable) errors.push('We do not deliver to this pincode yet.');
   const code = String(opts.coupon ?? '').trim().toUpperCase();
-  const found = code ? await findCoupon(code, opts.email ?? '') : { message: '' as string, coupon: undefined };
-  const perks = opts.userId ? await memberPerks(opts.userId, s) : null;
+  const found = code ? await findCoupon(code, opts.email ?? '', await earlyHours(opts.userId, s)) : { message: '' as string, coupon: undefined };
+  const { perks, nudge } = await checkoutPerks(opts.userId, lines.reduce((n, l) => n + l.price * l.quantity, 0), s);
   const t = totals(lines, s, opts.method, found.coupon, pin?.fee, perks);
   const short = found.coupon && t.subtotal < found.coupon.minSubtotal;
   return {
@@ -115,7 +116,8 @@ export async function quote(cart: CartLine[], opts: { coupon?: string; pincode?:
     couponMessage: found.message || (short ? `Add more to use ${code}. It needs a subtotal of ₹${found.coupon!.minSubtotal / 100}.` : code ? `${code} applied.` : ''),
     codOk: codAllowed(s, t.total, pin?.codAvailable ?? true),
     ordering: s.ordersEnabled !== 'false',
-    memberTier: perks?.tier ?? null,
+    discountLabel: perks?.label ?? '',
+    nudge,
   };
 }
 

@@ -5,6 +5,7 @@ import { find, type Item, type Pick } from './finder';
 import { askGemini, GEMINI_MODEL } from './gemini';
 import { askOpenAi, OPENAI_MODEL } from './openai';
 import { allow } from './limit';
+import { spendSlabs } from './loyalty';
 import { redact } from './tracking';
 import { formatINR } from './money';
 import { getSettings, type Settings } from './settings';
@@ -54,6 +55,7 @@ async function policies(s: Settings) {
   const pages = await query<{ title: string; body: string }>(`select title, body from "ContentPage" where slug in ('shipping-returns') limit 2`);
   return [
     `Shipping fee ₹${s.shippingFee || 0}, free from ₹${s.freeShippingAt || 0} (0 means never). Cash on delivery: ${s.codEnabled === 'true' ? 'available' : 'not available'}.`,
+    ...spendSlabs(s.spendDiscounts).map((x) => `Automatic ${x.percent}% discount when ${s.spendDiscountBasis === 'past' ? 'past delivered orders total' : 'the order is'} ${formatINR(x.from)} or more.`),
     ...faqs.map((f) => `Q: ${f.question}\nA: ${f.answer}`), ...pages.map((p) => `${p.title}\n${p.body.slice(0, 2000)}`),
   ].join('\n');
 }

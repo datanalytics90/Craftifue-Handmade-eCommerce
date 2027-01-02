@@ -2,8 +2,8 @@ import type { Settings } from './settings';
 
 export type Item = { price: number; quantity: number; gstRate: number };
 export type Coupon = { code: string; type: 'PERCENT' | 'FLAT' | 'FREE_SHIPPING'; value: number; minSubtotal: number; maxDiscount: number };
-/** What a loyalty tier adds: a percentage off goods and, optionally, free shipping. */
-export type Perks = { tier: string; percent: number; freeShipping: boolean };
+/** An automatic benefit at checkout: a percentage off goods and, optionally, free shipping. `label` is shown to the shopper. */
+export type Perks = { label: string; percent: number; freeShipping: boolean };
 export type Totals = { subtotal: number; discount: number; memberDiscount: number; shippingFee: number; codFee: number; tax: number; taxInclusive: boolean; total: number };
 
 const rupees = (v: string) => Math.max(0, Math.round((Number(v) || 0) * 100));

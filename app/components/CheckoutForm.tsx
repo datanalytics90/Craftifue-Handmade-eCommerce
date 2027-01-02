@@ -85,12 +85,13 @@ export default function CheckoutForm({ email: saved, address }: { email: string;
         <dl>
           <div><dt>Subtotal</dt><dd>{formatINR(q.subtotal)}</dd></div>
           {q.discount > q.memberDiscount && <div><dt>Discount</dt><dd>−{formatINR(q.discount - q.memberDiscount)}</dd></div>}
-          {q.memberDiscount > 0 && <div><dt>{q.memberTier} member discount</dt><dd>−{formatINR(q.memberDiscount)}</dd></div>}
+          {q.memberDiscount > 0 && <div><dt>{q.discountLabel}</dt><dd>−{formatINR(q.memberDiscount)}</dd></div>}
           <div><dt>Shipping</dt><dd>{q.shippingFee ? formatINR(q.shippingFee) : 'Free'}</dd></div>
           {q.codFee > 0 && <div><dt>Cash on delivery fee</dt><dd>{formatINR(q.codFee)}</dd></div>}
           <div><dt>{q.taxInclusive ? 'GST included' : 'GST'}</dt><dd>{formatINR(q.tax)}</dd></div>
           <div className="grand"><dt>Total</dt><dd>{formatINR(q.total)}</dd></div>
         </dl>
+        {q.nudge && <p className="nudge">{q.nudge}</p>}
         <p role="alert" className="error">{error || q.errors[0]}</p>
         <button className="pill pill-ink" disabled={busy || q.errors.length > 0 || noMethod}>{busy ? 'Please wait…' : method === 'COD' ? 'Place order' : 'Pay now'}</button>
         <Link className="link" href="/cart">Edit cart</Link>
