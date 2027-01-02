@@ -18,7 +18,8 @@ async function check(email: string, password: string, roles: string[]): Promise<
   const [user] = await query<{ id: string; passwordHash: string }>(
     `select id, "passwordHash" from "User" where lower(email) = lower($1) and role::text = any($2) and not blocked`, [email.trim(), roles]);
   const match = await bcrypt.compare(password, user?.passwordHash || DUMMY);
-  return user && match ? user.id : null;
+  // An account without a password must never match the stand-in hash.
+  return user?.passwordHash && match ? user.id : null;
 }
 
 async function startSession(userId: string, cookie: string, hours: number, sameSite: 'strict' | 'lax') {
@@ -60,6 +61,33 @@ export async function signUp(name: string, email: string, password: string): Pro
     on conflict do nothing returning id`, [address, name.trim(), await bcrypt.hash(password, 12)]);
   if (row) await customerSession(row.id);
   return !!row;
+}
+
+/**
+ * Signs in someone who has just proved they own the address (Google or an emailed code), creating the account if needed.
+ * Sign-up does not check email, so the first proof removes any password and session someone else may have set up.
+ */
+export async function signInVerified(email: string, name = ''): Promise<'ok' | 'new' | 'staff' | 'blocked'> {
+  const address = email.trim().toLowerCase();
+  const find = () => query<{ id: string; role: string; blocked: boolean; verified: boolean }>(
+    `select id, role::text role, blocked, "emailVerifiedAt" is not null verified from "User" where lower(email) = $1`, [address]);
+  let [user] = await find();
+  let created = false;
+  if (!user) {
+    const rows = await query(`insert into "User" (id, email, name, "passwordHash", "emailVerifiedAt")
+      values (gen_random_uuid()::text, $1, $2, '', (now() at time zone 'utc')) on conflict do nothing returning id`, [address, name.trim() || address.split('@')[0]]);
+    created = rows.length > 0;
+    [user] = await find();
+  }
+  if (user.role !== 'CUSTOMER') return 'staff';
+  if (user.blocked) return 'blocked';
+  if (!user.verified) {
+    await query(`update "User" set "passwordHash" = '', "emailVerifiedAt" = (now() at time zone 'utc') where id = $1`, [user.id]);
+    await query('delete from "Session" where "userId" = $1', [user.id]);
+    await query('delete from "PasswordReset" where "userId" = $1', [user.id]);
+  }
+  await customerSession(user.id);
+  return created ? 'new' : 'ok';
 }
 
 export async function currentCustomer(): Promise<{ id: string; name: string; email: string } | null> {

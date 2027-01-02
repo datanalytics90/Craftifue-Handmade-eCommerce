@@ -3,14 +3,16 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { currentCustomer, signInCustomer, signOutCustomer, signUp } from '@/lib/auth';
+import { currentCustomer, signInCustomer, signInVerified, signOutCustomer, signUp } from '@/lib/auth';
 import { redeem } from '@/lib/loyalty';
 import { hasDb, query } from '@/lib/db';
 import { allow, clientIp } from '@/lib/limit';
 import { notifyAdmin } from '@/lib/notify';
+import { sendCode, useCode } from '@/lib/otp';
+import { getSettings } from '@/lib/settings';
 import { emailReady, MIN_PASSWORD, resetPassword, sendReset } from '@/lib/reset';
 
-export type Result = { error?: string; done?: string; next?: string };
+export type Result = { error?: string; done?: string; next?: string; email?: string };
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '');
 const ip = async () => clientIp(await headers());
@@ -38,6 +40,25 @@ export async function customerSignUp(_: Result, form: FormData): Promise<Result>
   const ref = text(form, 'ref').trim();
   if (/^[0-9a-f]{10}$/.test(ref)) await query('update "User" set "referredBy" = (select id from "User" where "referralCode" = $2) where lower(email) = $1', [email.trim().toLowerCase(), ref]);
   after(() => notifyAdmin('New customer account', [['Name', name], ['Email', email.trim()]], email.trim()));
+  redirect('/account');
+}
+
+/** First call sends the code; the second, with the code, signs in. */
+export async function codeSignIn(_: Result, form: FormData): Promise<Result> {
+  if (!hasDb()) return { error: DOWN };
+  if ((await getSettings()).emailOtpEnabled !== 'true') return { error: 'Sign-in codes are switched off.' };
+  const email = text(form, 'email').trim().toLowerCase(), code = text(form, 'code').trim();
+  if (!emailOk(email)) return { error: 'Enter a valid email.' };
+  if (!code) {
+    if (!(await allow(`code-ip:${await ip()}`, 10, 900)) || !(await allow(`code-to:${email}`, 3, 900))) return { error: WAIT };
+    if (!(await sendCode(email))) return { error: 'The code could not be sent. Try again, or sign in with your password.' };
+    return { email, done: `We sent a code to ${email}. It works for 10 minutes.` };
+  }
+  if (!(await allow(`code-try:${await ip()}`, 20, 900))) return { email, error: WAIT };
+  if (!(await useCode(email, code))) return { email, error: 'That code is not correct or has expired.' };
+  const result = await signInVerified(email);
+  if (result === 'staff' || result === 'blocked') return { email, error: result === 'staff' ? 'Staff accounts sign in with their password on the admin page.' : 'This account cannot sign in. Please contact us.' };
+  if (result === 'new') after(() => notifyAdmin('New customer account', [['Email', email]], email));
   redirect('/account');
 }
 
