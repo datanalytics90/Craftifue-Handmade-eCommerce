@@ -3,7 +3,7 @@ import { useState } from 'react';
 import AdminForm from '../../AdminForm';
 import { saveSettings } from '../../actions';
 
-export type Field = { key: string; label: string; value: string; kind: 'switch' | 'select' | 'text'; options?: string[] };
+export type Field = { key: string; label: string; value: string; kind: 'switch' | 'select' | 'text' | 'textarea'; options?: string[] };
 export type Tab = { name: string; status?: { label: string; value: string }[]; fields: Field[] };
 
 export default function SettingsTabs({ tabs }: { tabs: Tab[] }) {
@@ -28,6 +28,7 @@ export default function SettingsTabs({ tabs }: { tabs: Tab[] }) {
             ) : (
               <label key={f.key}>{f.label}{f.kind === 'select'
                 ? <select name={f.key} defaultValue={f.value}>{f.options!.map((o) => <option key={o}>{o}</option>)}</select>
+                : f.kind === 'textarea' ? <textarea name={f.key} defaultValue={f.value} rows={3} maxLength={500} />
                 : <input name={f.key} defaultValue={f.value} />}</label>
             ))}
           </div>

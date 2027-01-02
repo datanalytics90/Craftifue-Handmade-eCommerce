@@ -1,16 +1,17 @@
 // The admin tables that share one list-and-form editor. Table and column names come only from here.
 import { paise, whole, imageOk } from './admin';
 
-export type Field = { name: string; label: string; type: 'text' | 'textarea' | 'number' | 'rupees' | 'check' | 'select' | 'image' | 'datetime'; options?: string[]; required?: boolean; off?: boolean };
+export type Field = { name: string; label: string; type: 'text' | 'textarea' | 'number' | 'rupees' | 'check' | 'select' | 'image' | 'datetime' | 'products'; options?: string[]; required?: boolean; off?: boolean };
 export type Resource = { table: string; title: string; note?: string; order: string; show: string; fields: Field[]; stamp?: string };
 
 export const resources: Record<string, Resource> = {
   coupons: { table: 'Coupon', title: 'Coupons', order: 'code', show: 'code', note: 'Percent coupons use a whole number such as 10. Money fields are in rupees; 0 means no limit. Dates are Indian time; leave them empty for no start or end. A code with a start date and "Offer early to members" ticked opens to members first.', fields: [
-    { name: 'code', label: 'Code', type: 'text', required: true }, { name: 'description', label: 'Description', type: 'text' },
+    { name: 'code', label: 'Code (leave empty to create one)', type: 'text' }, { name: 'description', label: 'Description', type: 'text' },
     { name: 'type', label: 'Type', type: 'select', options: ['PERCENT', 'FLAT', 'FREE_SHIPPING'] },
     { name: 'value', label: 'Value (percent, or rupees for FLAT)', type: 'number' }, { name: 'minSubtotal', label: 'Minimum order (₹)', type: 'rupees' },
     { name: 'maxDiscount', label: 'Largest discount (₹)', type: 'rupees' }, { name: 'usageLimit', label: 'Total uses', type: 'number' },
     { name: 'perUserLimit', label: 'Uses per customer', type: 'number' }, { name: 'startsAt', label: 'Starts', type: 'datetime' }, { name: 'endsAt', label: 'Ends', type: 'datetime' },
+    { name: 'products', label: 'Only for these products (tick none for the whole cart)', type: 'products' }, { name: 'showBadge', label: 'Show an offer badge on the ticked products', type: 'check' },
     { name: 'showOnSite', label: 'Offer early to members', type: 'check', off: true }, { name: 'active', label: 'Active', type: 'check' },
   ] },
   banners: { table: 'Banner', title: 'Homepage banners', order: 'placement, "sortOrder"', show: 'title', note: 'A banner appears on the homepage once it has a photo. The first HERO banner replaces the top picture and headline.', fields: [
@@ -37,7 +38,8 @@ export function parseResource(r: Resource, form: FormData): { values?: unknown[]
   for (const f of r.fields) {
     const raw = String(form.get(f.name) ?? '').trim();
     if (f.required && !raw) return { error: `Enter ${f.label.toLowerCase()}.` };
-    if (f.type === 'check') values.push(form.has(f.name));
+    if (f.type === 'products') values.push(form.getAll(f.name).map(String).filter((v) => /^[a-z0-9-]+$/.test(v)).join(','));
+    else if (f.type === 'check') values.push(form.has(f.name));
     else if (f.type === 'number') { const n = whole(raw || '0'); if (n === null) return { error: `${f.label} must be a whole number.` }; values.push(n); }
     else if (f.type === 'rupees') {
       if (!raw) { values.push(f.name === 'fee' ? null : 0); continue; }

@@ -14,6 +14,9 @@ const ALL_FIELDS = [
   ['cartReminderEnabled', 'Email cart reminders (true or false)'], ['cartReminderHours', 'Hours before the first cart reminder'],
   ['whatsappAutoEnabled', 'Send WhatsApp order updates automatically (true or false)'], ['whatsappTemplate', 'Approved WhatsApp template name'],
   ['whatsappSupportEnabled', 'Answer WhatsApp messages automatically (true or false)'],
+  ['whatsappOrderText', 'Order update you send by hand. Use {name} {number} {total} {status} {link}'],
+  ['whatsappHandoverText', 'Automatic WhatsApp reply when the team has to take over'],
+  ['chatGreeting', 'First message in the website chat'],
   ['loyaltyEnabled', 'Loyalty points (true or false)'], ['pointsPer100', 'Points earned per ₹100'], ['pointValuePaise', 'Value of one point in paise'], ['minRedeemPoints', 'Fewest points that can be redeemed'],
   ['silverAt', 'Iron tier (the first level) from (points earned)'], ['goldAt', 'Gold tier from'], ['platinumAt', 'Platinum tier from'],
   ['goldDiscount', 'Gold member discount (percent, 0 = none)'], ['goldFreeShipping', 'Gold members ship free (true or false)'],
@@ -24,6 +27,7 @@ const ALL_FIELDS = [
   ['referralPoints', 'Referral points for both people'], ['birthdayPoints', 'Birthday points'],
 ] as const;
 export const SETTING_FIELDS = ALL_FIELDS;
+export const LONG_TEXT = ['whatsappOrderText', 'whatsappHandoverText', 'chatGreeting'];
 export const isSwitch = (key: string) => /Enabled$|FreeShipping$|^taxInclusive$/.test(key);
 export const SETTING_CHOICES: Partial<Record<string, string[]>> = { spendDiscountBasis: ['order', 'past'], saleEarlyTier: ['Iron', 'Gold', 'Platinum'] };
 
@@ -35,6 +39,9 @@ export const SETTING_DEFAULTS: Record<string, string> = {
   shiprocketPickup: 'Primary', shiprocketEnabled: 'true', whatsappEnabled: 'false', aiAssistantEnabled: 'true', aiDailyLimit: '200', visualSearchEnabled: 'true', recommendationsEnabled: 'true',
   cartReminderEnabled: 'false', cartReminderHours: '4', whatsappAutoEnabled: 'false', whatsappTemplate: 'order_update', whatsappSupportEnabled: 'false',
   loyaltyEnabled: 'false', pointsPer100: '5', pointValuePaise: '50', minRedeemPoints: '100',
+  whatsappOrderText: 'Hello {name}, your Craftifue order {number} ({total}) {status}. Details: {link}',
+  whatsappHandoverText: 'I have told our team, and they will contact you.',
+  chatGreeting: 'Tell me what you need, your budget or who it is for. I can also check your order.',
   silverAt: '0', spendDiscounts: '2000:5, 4000:10', spendDiscountBasis: 'order', saleEarlyHours: '24', saleEarlyTier: 'Iron', goldAt: '2000', platinumAt: '6000', goldDiscount: '0', platinumDiscount: '0', goldFreeShipping: 'false', platinumFreeShipping: 'false', referralPoints: '100', birthdayPoints: '100',
 };
 
@@ -44,8 +51,8 @@ export type Settings = Record<(typeof ALL_FIELDS)[number][0], string>;
 export const SETTING_TABS: [string, (keyof Settings)[]][] = [
   ['Orders and payment', ['ordersEnabled', 'codEnabled', 'codFee', 'codMaxOrder', 'taxInclusive']],
   ['Shipping', ['shippingFee', 'freeShippingAt', 'shiprocketEnabled', 'shiprocketPickup']],
-  ['WhatsApp', ['whatsappEnabled', 'whatsapp', 'whatsappAutoEnabled', 'whatsappTemplate', 'whatsappSupportEnabled']],
-  ['Assistant and search', ['aiAssistantEnabled', 'visualSearchEnabled', 'recommendationsEnabled', 'aiModel', 'aiDailyLimit']],
+  ['WhatsApp', ['whatsappEnabled', 'whatsapp', 'whatsappAutoEnabled', 'whatsappTemplate', 'whatsappSupportEnabled', 'whatsappOrderText', 'whatsappHandoverText']],
+  ['Assistant and search', ['aiAssistantEnabled', 'chatGreeting', 'visualSearchEnabled', 'recommendationsEnabled', 'aiModel', 'aiDailyLimit']],
   ['Email and marketing', ['cartReminderEnabled', 'cartReminderHours', 'announcement', 'gaId']],
   ['Rewards and discounts', ['loyaltyEnabled', 'pointsPer100', 'pointValuePaise', 'minRedeemPoints', 'silverAt', 'goldAt', 'platinumAt', 'goldDiscount', 'goldFreeShipping', 'platinumDiscount', 'platinumFreeShipping', 'spendDiscounts', 'spendDiscountBasis', 'saleEarlyHours', 'saleEarlyTier', 'referralPoints', 'birthdayPoints']],
   ['Business details', ['businessName', 'businessAddress', 'businessState', 'gstin', 'supportEmail', 'supportPhone', 'instagram']],

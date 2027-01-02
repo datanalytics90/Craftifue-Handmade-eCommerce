@@ -71,7 +71,7 @@ export default async function Order({ params }: { params: Promise<{ id: string }
             <h2>WhatsApp</h2>
             <p>{o.whatsappOptIn ? 'The shopper asked for updates on WhatsApp.' : 'The shopper did not ask for WhatsApp updates.'}</p>
             {o.whatsappOptIn && <p><a className="pill pill-ink small" target="_blank" rel="noreferrer"
-              href={`https://wa.me/${waNumber(o.shipping.phone)}?text=${encodeURIComponent(orderMessage({ ...o, name: o.shipping.name }))}`}>Send this update on WhatsApp</a></p>}
+              href={`https://wa.me/${waNumber(o.shipping.phone)}?text=${encodeURIComponent(orderMessage({ ...o, name: o.shipping.name }, settings.whatsappOrderText))}`}>Send this update on WhatsApp</a></p>}
             {sent.map((w) => <p key={w.id}>Automatic {w.kind.toLowerCase()} message: {w.status}{w.error && `, ${w.error}`}</p>)}
           </section>}
           <section className="card-a">

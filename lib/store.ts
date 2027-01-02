@@ -1,6 +1,7 @@
 import { demoProducts } from './catalog';
 import { hasDb, query } from './db';
 import type { Product } from './filter';
+import { productOffers } from './offers';
 import { productPhoto } from './photos';
 
 type Row = Product & { url: string | null };
@@ -20,5 +21,6 @@ export async function getCatalog(): Promise<Product[]> {
     left join "Category" parent on parent.id = c."parentId"
     where p.active and c.active
     order by p.bestseller desc, p."createdAt" desc, p.name`);
-  return rows.map(({ url, ...p }) => ({ ...p, image: productPhoto(p, url) }));
+  const offers = await productOffers();
+  return rows.map(({ url, ...p }) => ({ ...p, image: productPhoto(p, url), offer: offers.get(p.slug) }));
 }

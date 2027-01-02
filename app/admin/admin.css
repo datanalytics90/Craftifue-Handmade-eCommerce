@@ -185,3 +185,14 @@ body:has(.admin) { max-width: none; background: #F5F2EA; }
 @media (max-width: 560px) { .admin .kpis { grid-template-columns: minmax(0, 1fr); } .admin .meters li { grid-template-columns: 118px 1fr 32px; } }
 @media (prefers-reduced-motion: reduce) { .admin * { transition: none !important; } }
 body:has(.admin)::before { display: none; }
+
+/* Reports and import */
+.admin nav.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+.admin nav.tabs a[aria-current=page] { background: #14162A; color: #fff; border-color: #14162A; }
+.admin main > section.card-a { margin-bottom: 16px; min-width: 0; }
+.admin .exports { display: flex; gap: 8px; }
+.admin .import .bar { align-items: end; flex-wrap: wrap; }
+.admin .import ul { max-height: 260px; overflow: auto; }
+.admin .scroll td:first-child { white-space: nowrap; }
+
+.admin .picks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 4px 12px; max-height: 280px; overflow: auto; }

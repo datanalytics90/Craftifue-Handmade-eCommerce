@@ -9,8 +9,12 @@ import ImageField from '../../products/[id]/ImageField';
 
 type Row = Record<string, unknown> & { id: string };
 
-function Input({ f, row, coupon }: { f: Field; row?: Row; coupon: boolean }) {
+function Input({ f, row, coupon, products }: { f: Field; row?: Row; coupon: boolean; products: { slug: string; name: string }[] }) {
   let v = row?.[f.name];
+  if (f.type === 'products') {
+    const chosen = String(v ?? '').split(',');
+    return <fieldset className="picks"><legend>{f.label}</legend>{products.map((p) => <label key={p.slug} className="check"><input type="checkbox" name={f.name} value={p.slug} defaultChecked={chosen.includes(p.slug)} /> {p.name}</label>)}</fieldset>;
+  }
   if (f.type === 'check') return <label className="check"><input type="checkbox" name={f.name} defaultChecked={row ? !!v : !f.off} /> {f.label}</label>;
   if (f.type === 'image') return <ImageField initial={String(v ?? '')} label={f.label} />;
   if (f.type === 'rupees') v = v == null || (v === 0 && f.name === 'fee') ? '' : Number(v) / 100;
@@ -37,6 +41,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
   const rows = await query<Row>(`select * from "${r.table}" order by ${r.order}`);
   const row = rows.find((x) => x.id === edit);
   const form = !!row || edit === 'new';
+  const products = form && r.fields.some((f) => f.type === 'products') ? await query<{ slug: string; name: string }>('select slug, name from "Product" where active order by name') : [];
   return (
     <>
       <h1>{r.title}</h1>
@@ -45,7 +50,7 @@ export default async function Manage({ params, searchParams }: { params: Promise
         <>
           <Link href={`/admin/manage/${resource}`}>Back to the list</Link>
           <AdminForm key={edit} action={saveResource.bind(null, resource, row?.id ?? null)} submit="Save">
-            {r.fields.map((f) => <Input key={f.name} f={f} row={row} coupon={r.table === 'Coupon'} />)}
+            {r.fields.map((f) => <Input key={f.name} f={f} row={row} coupon={r.table === 'Coupon'} products={products} />)}
           </AdminForm>
           {row && (
             <form action={deleteResource} className="bar">

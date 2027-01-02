@@ -2,7 +2,7 @@ import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { pool, query } from './db';
 import { checkoutPerks, earlyHours } from './loyalty';
-import { codAllowed, totals, type Coupon, type Totals } from './pricing';
+import { codAllowed, couponItems, totals, type Coupon, type Totals } from './pricing';
 import { getSettings } from './settings';
 
 export type CartLine = { slug: string; qty: number; v?: string; note?: string };
@@ -69,7 +69,7 @@ export async function releaseExpired() {
 
 async function findCoupon(code: string, email: string, early: number): Promise<{ coupon?: Coupon; message: string }> {
   const [c] = await query<Coupon & { usageLimit: number; usedCount: number; perUserLimit: number; ownerEmail: string | null }>(
-    `select * from "Coupon" where code = $1 and active and ("startsAt" is null or "startsAt" <= ${NOW} or ("showOnSite" and "startsAt" <= ${NOW} + make_interval(hours => $2)))
+    `select *, coalesce(to_jsonb(c)->>'products', '') products from "Coupon" c where code = $1 and active and ("startsAt" is null or "startsAt" <= ${NOW} or ("showOnSite" and "startsAt" <= ${NOW} + make_interval(hours => $2)))
       and ("endsAt" is null or "endsAt" > ${NOW})`, [code, early]);
   if (!c || (c.usageLimit > 0 && c.usedCount >= c.usageLimit)) return { message: 'This code is not valid.' };
   if (c.ownerEmail && c.ownerEmail !== email.toLowerCase()) return { message: 'Sign in with the account that owns this reward code.' };
@@ -110,10 +110,11 @@ export async function quote(cart: CartLine[], opts: { coupon?: string; pincode?:
   const { perks, nudge } = await checkoutPerks(opts.userId, lines.reduce((n, l) => n + l.price * l.quantity, 0), s);
   const t = totals(lines, s, opts.method, found.coupon, pin?.fee, perks);
   const short = found.coupon && t.subtotal < found.coupon.minSubtotal;
+  const none = !!found.coupon && !couponItems(lines, found.coupon).length;
   return {
     ...t, lines, errors,
-    couponCode: found.coupon && !short ? code : null,
-    couponMessage: found.message || (short ? `Add more to use ${code}. It needs a subtotal of ₹${found.coupon!.minSubtotal / 100}.` : code ? `${code} applied.` : ''),
+    couponCode: found.coupon && !short && !none ? code : null,
+    couponMessage: found.message || (none ? `${code} is for particular products, and none of them are in your cart.` : short ? `Add more to use ${code}. It needs a subtotal of ₹${found.coupon!.minSubtotal / 100}.` : code ? `${code} applied.` : ''),
     codOk: codAllowed(s, t.total, pin?.codAvailable ?? true),
     ordering: s.ordersEnabled !== 'false',
     discountLabel: perks?.label ?? '',

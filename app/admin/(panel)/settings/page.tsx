@@ -5,7 +5,7 @@ import { supportKeys } from '@/lib/whatsapp-support';
 import { whatsappReady } from '@/lib/whatsapp';
 import { shiprocketReady } from '@/lib/shiprocket';
 import { adminEmail } from '@/lib/notify';
-import { getSettings, isSwitch, SETTING_CHOICES, SETTING_FIELDS, SETTING_TABS } from '@/lib/settings';
+import { getSettings, isSwitch, LONG_TEXT, SETTING_CHOICES, SETTING_FIELDS, SETTING_TABS } from '@/lib/settings';
 import SettingsTabs, { type Tab } from './SettingsTabs';
 
 const ON_BY_DEFAULT: Record<string, string> = { ordersEnabled: 'true', codEnabled: 'false', taxInclusive: 'true' };
@@ -27,7 +27,7 @@ export default async function SettingsPage() {
       const value = s[key] || ON_BY_DEFAULT[key] || (['codFee', 'codMaxOrder', 'shippingFee', 'freeShippingAt'].includes(key) ? '0' : '');
       const label = labels[key]!.replace(/ \(true or false[^)]*\)/, '');
       const options = SETTING_CHOICES[key];
-      return isSwitch(key) ? { key, label, value, kind: 'switch' as const } : options ? { key, label, value, kind: 'select' as const, options } : { key, label, value, kind: 'text' as const };
+      return isSwitch(key) ? { key, label, value, kind: 'switch' as const } : options ? { key, label, value, kind: 'select' as const, options } : { key, label, value, kind: LONG_TEXT.includes(key) ? 'textarea' as const : 'text' as const };
     }),
   }));
   return (

@@ -12,6 +12,7 @@ import BuyBox from '../../components/BuyBox';
 import ProductCard from '../../components/ProductCard';
 import Reviews from '../../components/Reviews';
 import Shell from '../../components/Shell';
+import OfferBadge from '../../components/OfferBadge';
 import AskButton from '../../components/AskButton';
 import { Bundle, CompareButton, Picks, SaveButton, ViewTracker } from '../../components/Extras';
 
@@ -60,6 +61,7 @@ export default async function ProductPage({ params }: Props) {
           <Link className="tag" href={`/category/${slugify(p.category)}`}>{p.category}</Link>
           <h1>{p.name}</h1>
           <p className="price big"><strong>{formatINR(p.price)}</strong>{off && <span><s>{formatINR(p.mrp!)}</s> {off}% off</span>}</p>
+          <OfferBadge offer={p.offer} />
           {p.summary && <p>{p.summary}</p>}
           {p.stock === 0 ? <p className="notice">Out of stock.</p> : <BuyBox product={p} />}
           <p className="product-tools"><SaveButton slug={p.slug} /><CompareButton slug={p.slug} /><AskButton name={p.name} /></p>

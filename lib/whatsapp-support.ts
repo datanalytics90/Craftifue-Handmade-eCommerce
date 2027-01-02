@@ -6,7 +6,7 @@ import { allow } from './limit';
 import { siteUrl } from './mail';
 import { formatINR } from './money';
 import { notifyAdmin } from './notify';
-import { getSettings } from './settings';
+import { getSettings, SETTING_DEFAULTS } from './settings';
 import { describeOrder, redact, trackingRequest, type OrderLine } from './tracking';
 import { whatsappReady } from './whatsapp';
 
@@ -55,11 +55,12 @@ export async function handleMessage(m: Incoming): Promise<void> {
   const session = sessionFor(m.from);
   if (!(await allow(`wa:${session}`, 15, 600))) return;
   const handOver = () => notifyAdmin('WhatsApp: a shopper needs a person', [['Number', `+${m.from}`], ['Message', m.text ?? '(a photo, voice note or file)']]);
+  const told = s.whatsappHandoverText.trim() || SETTING_DEFAULTS.whatsappHandoverText!;
   const contact = s.supportEmail ? ` You can also email ${s.supportEmail}.` : '';
 
   if (m.text === null || wantsPerson(m.text)) {
     await handOver();
-    return send(m.from, `${m.text === null ? 'I can only read typed messages here. ' : ''}I have told our team, and they will contact you.${contact}`);
+    return send(m.from, `${m.text === null ? 'I can only read typed messages here. ' : ''}${told}${contact}`);
   }
 
   if (trackingRequest([{ role: 'user', text: m.text }])) {
@@ -77,5 +78,5 @@ export async function handleMessage(m: Incoming): Promise<void> {
   const products = reply.picks.length ? await query<{ slug: string; name: string; price: number }>('select slug, name, price from "Product" where slug = any($1)', [reply.picks.map((p) => p.slug)]) : [];
   if (reply.handover) await handOver();
   await send(m.from, [reply.answer, ...products.map((p) => `${p.name}, ${formatINR(p.price)}\n${siteUrl()}/product/${p.slug}`),
-    reply.handover ? `I have told our team, and they will contact you.${contact}` : ''].filter(Boolean).join('\n\n'));
+    reply.handover ? `${told}${contact}` : ''].filter(Boolean).join('\n\n'));
 }
