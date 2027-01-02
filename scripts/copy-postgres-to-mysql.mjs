@@ -17,7 +17,7 @@ const schema = readFileSync(new URL('../db/mysql/schema.sql', import.meta.url), 
 const tables = [...schema.matchAll(/CREATE TABLE IF NOT EXISTS "(\w+)"/g)].map((m) => m[1]);
 
 const source = new pg.Client({ connectionString: DATABASE_URL });
-const target = await mysql.createConnection({ uri: MYSQL_URL, charset: 'utf8mb4', timezone: 'Z', multipleStatements: true, allowPublicKeyRetrieval: /^(127\.0\.0\.1|localhost|\[::1\])$/.test(new URL(MYSQL_URL).hostname) });
+const target = await mysql.createConnection({ uri: MYSQL_URL, charset: 'utf8mb4', timezone: 'Z', multipleStatements: true, ...(process.env.MYSQL_CA && { ssl: { ca: process.env.MYSQL_CA, rejectUnauthorized: true } }), allowPublicKeyRetrieval: /^(127\.0\.0\.1|localhost|\[::1\])$/.test(new URL(MYSQL_URL).hostname) });
 await source.connect();
 try {
   // One snapshot, so rows written during the copy cannot leave children without parents.

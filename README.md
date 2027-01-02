@@ -24,7 +24,7 @@ that allows commercial use.
 The admin panel is at `/admin`. The store runs on MySQL 8 or MariaDB 10.5+ and needs one server-side environment variable, `MYSQL_URL` (`mysql://user:password@host:3306/database`). Add it in Vercel under Project > Settings > Environment Variables and redeploy. Never commit it.
 
 - Without `MYSQL_URL` the store shows the demo catalogue; admin sign-in, saved carts and forms are off. A Vercel production build that has only an old Postgres `DATABASE_URL` fails on purpose, so the live site keeps running.
-- A database server on another machine must be reached over TLS: add `?ssl={"rejectUnauthorized":true}` to the URL.
+- A database server on another machine must be reached over TLS: add `?ssl={"rejectUnauthorized":true}` to the URL. If the provider gives you its own CA certificate, put its text in `MYSQL_CA` instead.
 - Create the tables with `mysql -h <host> -u <user> -p <database> < db/mysql/schema.sql`.
 - Sign in with an `ADMIN` or `STAFF` account from the `User` table. To reset a password: `MYSQL_URL=... node scripts/set-admin-password.mjs <email>`.
 - Admin covers products and their options, categories, order status, saved carts and messages.
