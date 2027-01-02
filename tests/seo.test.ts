@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { runInNewContext } from 'node:vm';
 import { gaSnippet, isGaId } from '../lib/analytics';
-import { clip, jsonLd } from '../lib/seo';
+import { breadcrumbs, clip, collectionPath, describe as summary, jsonLd, verificationCode } from '../lib/seo';
 import { adminEmail, notifyAdmin } from '../lib/notify';
 
 const { send } = vi.hoisted(() => ({ send: vi.fn().mockResolvedValue({}) }));
@@ -40,6 +40,24 @@ describe('seo helpers', () => {
   it('cuts long descriptions at a word', () => {
     expect(clip('short')).toBe('short');
     expect(clip('word '.repeat(60)).length).toBeLessThanOrEqual(156);
+  });
+});
+
+describe('search results', () => {
+  it('pads only short descriptions', () => {
+    expect(summary('Painted set')).toBe('Painted set. Shop handmade pieces and DIY craft supplies at Craftifue.');
+    expect(summary('x'.repeat(100))).toBe('x'.repeat(100));
+  });
+  it('points twin collections at one page', () => {
+    expect(collectionPath('diy-kits')).toBe('/diy-kits');
+    expect(collectionPath('festive')).toBe('/collections/festive');
+  });
+  it('numbers the breadcrumb trail', () => {
+    expect(breadcrumbs('https://x.test', [['Shop', '/shop'], ['Tray']]).itemListElement).toMatchObject([{ position: 1, item: 'https://x.test/' }, { position: 2, item: 'https://x.test/shop' }, { position: 3, name: 'Tray' }]);
+  });
+  it('takes the code out of a pasted verification tag', () => {
+    expect(verificationCode('<meta name="google-site-verification" content="abc_123" />')).toBe('abc_123');
+    expect(verificationCode(' abc_123 ')).toBe('abc_123');
   });
 });
 

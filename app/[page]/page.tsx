@@ -6,7 +6,8 @@ import { getCatalog } from '@/lib/store';
 import { collectionProducts } from '@/lib/collections';
 import { infoPages } from '@/lib/pages';
 import { dbFaq, dbPage } from '@/lib/content-pages';
-import { clip, page as seo } from '@/lib/seo';
+import { clip, faqData, page as seo } from '@/lib/seo';
+import JsonLd from '../components/JsonLd';
 import Prose from '../components/Prose';
 import ListingPage from '../components/ListingPage';
 import Shell from '../components/Shell';
@@ -41,6 +42,7 @@ export default async function Page({ params }: Props) {
     <Shell crumbs={[[saved?.title ?? info.title]]}>
       <div className="page-head"><h1>{saved?.title ?? info.title}</h1></div>
       <div className="section tight prose">
+        {!saved && <JsonLd data={faqData(faq)} />}
         {saved ? <Prose body={saved.body} /> : <div className="accordions">{faq.map((f) => <details key={f.q} name="faq"><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>}
         <Link className="pill pill-ink" href="/shop">Browse the shop</Link>
       </div>
@@ -52,6 +54,7 @@ export default async function Page({ params }: Props) {
       <div className="section tight prose">
         {info.image && <img className="banner" src={info.image} alt="" />}
         {info.blocks?.map((b) => <section key={b.heading} className="info-block"><h2>{b.heading}</h2><p>{b.text}</p></section>)}
+        {info.faq && <JsonLd data={faqData(info.faq)} />}
         {info.faq && <div className="accordions">{info.faq.map((f) => <details key={f.q} name="faq"><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>}
         {info.pending && <div className="notice"><b>To be confirmed</b><ul>{info.pending.map((t) => <li key={t}>{t}</li>)}</ul></div>}
         <Link className="pill pill-ink" href="/shop">Browse the shop</Link>
