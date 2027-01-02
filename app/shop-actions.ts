@@ -6,7 +6,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { currentCustomer } from '@/lib/auth';
-import { hasDb, query } from '@/lib/db';
+import { exec, hasDb, query } from '@/lib/db';
 import { allow, clientIp } from '@/lib/limit';
 import { sendMail, siteUrl } from '@/lib/mail';
 import { formatINR } from '@/lib/money';
@@ -38,7 +38,7 @@ async function payDetails(orderId: string): Promise<PayDetails | null> {
   if (!rzp) {
     rzp = await createPaymentOrder(o.total, o.number);
     if (!rzp) return null;
-    await query('update "Order" set "razorpayOrderId" = $2 where id = $1', [orderId, rzp]);
+    await exec('update "Order" set "razorpayOrderId" = $2 where id = $1', [orderId, rzp]);
   }
   return { key: razorpayKeyId(), orderId: rzp, amount: o.total, email: o.email, phone: o.phone, name: o.shipping.name };
 }
@@ -66,9 +66,9 @@ export async function placeOrder(input: { cart: CartLine[]; coupon: string; meth
   const user = await currentCustomer();
   try {
     const order = await createOrder({ cart: input.cart, coupon: input.coupon, method: pay, email, shipping, key: input.key, userId: user?.id ?? null });
-    if (input.whatsapp === true) await query('update "Order" set "whatsappOptIn" = true where id = $1', [order.id]);
-    if (user) await query(`insert into "Address" (id, "userId", name, phone, line1, line2, landmark, city, state, pincode)
-      select $1,$2,$3,$4,$5,$6,$7,$8,$9,$10 where not exists (select 1 from "Address" where "userId" = $2 and line1 = $5 and pincode = $10)`,
+    if (input.whatsapp === true) await exec('update "Order" set "whatsappOptIn" = true where id = $1', [order.id]);
+    if (user) await exec(`insert into "Address" (id, "userId", name, phone, line1, line2, landmark, city, state, pincode)
+      select $1,$2,$3,$4,$5,$6,$7,$8,$9,$10 from dual where not exists (select 1 from "Address" where "userId" = $2 and line1 = $5 and pincode = $10)`,
       [randomUUID(), user.id, shipping.name, shipping.phone, shipping.line1, shipping.line2, shipping.landmark, shipping.city, shipping.state, shipping.pincode]);
     revalidatePath('/', 'layout');
     if (order.method === 'COD') { after(() => confirmationMail(order.accessToken)); return { token: order.accessToken, pay: null }; }
@@ -130,10 +130,10 @@ export async function submitReview(slug: string, _: string, form: FormData): Pro
   // Only files this store's upload route created can be attached.
   let media: string[] = [];
   try { media = (JSON.parse(String(form.get('media') || '[]')) as unknown[]).filter((m): m is string => typeof m === 'string' && m.startsWith('/media/reviews/') && KEY.test(m.slice(7))).slice(0, 3); } catch { /* no media */ }
-  await query(`insert into "Review" (id, "productId", "userId", author, rating, title, body, verified, media)
+  await exec(`insert into "Review" (id, "productId", "userId", author, rating, title, body, verified, media)
     select $1, p.id, $3, $4, $5, $6, $7, exists (select 1 from "Order" o join "OrderItem" i on i."orderId" = o.id where o."userId" = $3 and i."productId" = p.id and o.status = 'DELIVERED'), $8
     from "Product" p where p.slug = $2
-    on conflict ("productId", "userId") do update set rating = $5, title = $6, body = $7, media = $8, status = 'PENDING'`,
+    on duplicate key update rating = $5, title = $6, body = $7, media = $8, status = 'PENDING'`,
     [randomUUID(), slug, user.id, user.name, rating, title, body, JSON.stringify(media)]);
   after(() => notifyAdmin(`New review for ${slug}`, [['From', user.name], ['Email', user.email], ['Rating', `${rating}/5`], ['Title', title], ['Review', `\n${body}`], ['Approve', `${siteUrl()}/admin/reviews`]], user.email));
   return 'Thank you. Your review will show after it is checked.';
@@ -144,9 +144,9 @@ export async function requestReturn(token: string, _: string, form: FormData): P
   const reason = text(form.get('reason'), 500);
   if (!user) return 'Sign in to request a return.';
   if (reason.length < 5) return 'Tell us why you want to return it.';
-  const done = await query(`insert into "ReturnRequest" (id, "orderId", "userId", reason)
+  const done = await exec(`insert into "ReturnRequest" (id, "orderId", "userId", reason)
     select $1, o.id, $3, $4 from "Order" o where o."accessToken" = $2 and o."userId" = $3 and o.status = 'DELIVERED'
-      and not exists (select 1 from "ReturnRequest" r where r."orderId" = o.id) returning id`, [randomUUID(), text(token, 64), user.id, reason]);
-  if (done.length) after(() => notifyAdmin('Return requested', [['From', user.name], ['Email', user.email], ['Reason', reason], ['Manage', `${siteUrl()}/admin/returns`]], user.email));
-  return done.length ? 'Return requested. We will reply by email.' : 'A return cannot be requested for this order.';
+      and not exists (select 1 from "ReturnRequest" r where r."orderId" = o.id)`, [randomUUID(), text(token, 64), user.id, reason]);
+  if (done) after(() => notifyAdmin('Return requested', [['From', user.name], ['Email', user.email], ['Reason', reason], ['Manage', `${siteUrl()}/admin/returns`]], user.email));
+  return done ? 'Return requested. We will reply by email.' : 'A return cannot be requested for this order.';
 }

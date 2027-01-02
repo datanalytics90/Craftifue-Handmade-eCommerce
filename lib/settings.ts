@@ -30,7 +30,7 @@ export const SETTING_DEFAULTS: Record<string, string> = {
 export type Settings = Record<(typeof SETTING_FIELDS)[number][0], string>;
 
 export async function getSettings(): Promise<Settings> {
-  const rows = hasDb() ? await query<{ key: string; value: string }>('select key, value from "Setting"') : [];
+  const rows = hasDb() ? await query<{ key: string; value: string }>('select "key", value from "Setting"') : [];
   const all = { ...Object.fromEntries(SETTING_FIELDS.map(([k]) => [k, SETTING_DEFAULTS[k] ?? ''])), ...Object.fromEntries(rows.map((r) => [r.key, r.value])) } as Settings;
   // An empty saved box means the store's own property; "off" is not a valid ID, so nothing loads.
   return { ...all, gaId: all.gaId || GA_ID };

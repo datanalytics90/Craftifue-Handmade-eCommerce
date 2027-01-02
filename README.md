@@ -21,14 +21,15 @@ that allows commercial use.
 
 ## Database and admin panel
 
-The admin panel is at `/admin`. It needs one server-side environment variable, `DATABASE_URL` (a Postgres connection string). Add it in Vercel under Project > Settings > Environment Variables and redeploy. Never commit it.
+The admin panel is at `/admin`. The store runs on MySQL 8 or MariaDB 10.5+ and needs one server-side environment variable, `MYSQL_URL` (`mysql://user:password@host:3306/database`). Add it in Vercel under Project > Settings > Environment Variables and redeploy. Never commit it.
 
-- Without `DATABASE_URL` the store shows the demo catalogue; admin sign-in, saved carts and forms are off.
-- Sign in with an `ADMIN` or `STAFF` account from the `User` table. To reset a password: `DATABASE_URL=... node scripts/set-admin-password.mjs <email>`.
+- Without `MYSQL_URL` the store shows the demo catalogue; admin sign-in, saved carts and forms are off. A Vercel production build that has only an old Postgres `DATABASE_URL` fails on purpose, so the live site keeps running.
+- A database server on another machine must be reached over TLS: add `?ssl={"rejectUnauthorized":true}` to the URL.
+- Create the tables with `mysql -h <host> -u <user> -p <database> < db/mysql/schema.sql`.
+- Sign in with an `ADMIN` or `STAFF` account from the `User` table. To reset a password: `MYSQL_URL=... node scripts/set-admin-password.mjs <email>`.
 - Admin covers products and their options, categories, order status, saved carts and messages.
 - Product photos upload to the private `assets` bucket and are served from `/media/`. The server reads `STOREFRONT_V2_AWS_ENDPOINT_URL_S3`, `..._ACCESS_KEY_ID`, `..._SECRET_ACCESS_KEY` and `..._REGION` (or the unprefixed names).
 - Shoppers can sign up and sign in (`/sign-in`, `/account`). Forgot password (store and `/admin/forgot-password`) emails a one-time, 30-minute link over SMTP. Sign-up does not verify the email address yet.
-- `db/test-schema.sql` is for local testing only. Do not run it on the real database.
 
 ## Email, analytics and SEO
 
@@ -39,7 +40,7 @@ The admin panel is at `/admin`. It needs one server-side environment variable, `
 
 ## Assistant, rewards, WhatsApp and reminders
 
-Run `db/migrations/001-advanced-features.sql` on the database **before** deploying this code. It only adds tables and columns.
+All tables for these features are in `db/mysql/schema.sql`.
 
 | Feature | Where to manage it | Needs in Vercel |
 | --- | --- | --- |
@@ -51,3 +52,21 @@ Run `db/migrations/001-advanced-features.sql` on the database **before** deployi
 | Cart reminders (off by default) | `/admin/carts`, Settings | SMTP, and `CRON_SECRET` for the daily run |
 | Photo and video reviews | `/admin/reviews` | product photo storage |
 | Analytics | `/admin/analytics` | none |
+
+## Moving the data from Postgres to MySQL
+
+The copy reads Postgres, writes only into an empty MySQL database, and stops if any row count or link differs.
+
+1. Pause ordering in the admin settings.
+2. `DATABASE_URL=<postgres url> MYSQL_URL=<mysql url> node scripts/copy-postgres-to-mysql.mjs`
+3. Set `MYSQL_URL` in Vercel and deploy.
+4. Check sign-in, a product page, the admin orders list and a test order, then turn ordering on.
+
+To go back, promote the previous deployment in Vercel. It still uses Postgres, which the copy never changes. Orders taken on MySQL in the meantime would have to be copied across by hand.
+
+Uploaded photos and videos are files in object storage, not rows in the database, and this move does not touch them.
+
+## Database tests
+
+`TEST_MYSQL_URL=mysql://user:password@127.0.0.1:3306/throwaway npm test` runs the database tests. They empty that database first.
+

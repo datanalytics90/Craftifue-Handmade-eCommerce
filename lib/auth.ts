@@ -2,7 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { hasDb, query } from './db';
+import { randomUUID } from 'node:crypto';
+import { exec, hasDb, isDuplicate, query } from './db';
 
 const COOKIE = 'cf_admin';
 const HOURS = 8;
@@ -16,14 +17,14 @@ export type Admin = { id: string; name: string; role: string };
 
 async function check(email: string, password: string, roles: string[]): Promise<string | null> {
   const [user] = await query<{ id: string; passwordHash: string }>(
-    `select id, "passwordHash" from "User" where lower(email) = lower($1) and role::text = any($2) and not blocked`, [email.trim(), roles]);
+    `select id, "passwordHash" from "User" where lower(email) = lower($1) and role in ($2) and not blocked`, [email.trim(), roles]);
   const match = await bcrypt.compare(password, user?.passwordHash || DUMMY);
   return user && match ? user.id : null;
 }
 
 async function startSession(userId: string, cookie: string, hours: number, sameSite: 'strict' | 'lax') {
   const token = randomBytes(32).toString('base64url');
-  await query(`insert into "Session" (id, "userId", "expiresAt") values ($1, $2, (now() at time zone 'utc') + make_interval(hours => $3))`, [digest(token), userId, hours]);
+  await exec(`insert into "Session" (id, "userId", "expiresAt") values ($1, $2, date_add(utc_timestamp(3), interval $3 hour))`, [digest(token), userId, hours]);
   (await cookies()).set(cookie, token, { httpOnly: true, sameSite, secure: process.env.NODE_ENV === 'production', path: '/', maxAge: hours * 3600 });
 }
 
@@ -36,7 +37,7 @@ async function customerSession(userId: string) {
 async function endSession(cookie: string) {
   const jar = await cookies();
   const token = jar.get(cookie)?.value;
-  if (token) await query('delete from "Session" where id = $1', [digest(token)]);
+  if (token) await exec('delete from "Session" where id = $1', [digest(token)]);
   jar.delete(cookie);
 }
 
@@ -55,18 +56,23 @@ export async function signInCustomer(email: string, password: string): Promise<b
 /** False when the email is already registered. */
 export async function signUp(name: string, email: string, password: string): Promise<boolean> {
   const address = email.trim().toLowerCase();
-  const [row] = await query<{ id: string }>(`insert into "User" (id, email, name, "passwordHash")
-    select gen_random_uuid()::text, $1, $2, $3 where not exists (select 1 from "User" where lower(email) = $1)
-    on conflict do nothing returning id`, [address, name.trim(), await bcrypt.hash(password, 12)]);
-  if (row) await customerSession(row.id);
-  return !!row;
+  const id = randomUUID(), hash = await bcrypt.hash(password, 12);
+  let made = 0;
+  try {
+    made = await exec(`insert into "User" (id, email, name, "passwordHash")
+      select $4, $1, $2, $3 from dual where not exists (select 1 from "User" where lower(email) = $1)`, [address, name.trim(), hash, id]);
+  } catch (e) {
+    if (!isDuplicate(e)) throw e;
+  }
+  if (made) await customerSession(id);
+  return !!made;
 }
 
 export async function currentCustomer(): Promise<{ id: string; name: string; email: string } | null> {
   const token = (await cookies()).get(CUSTOMER_COOKIE)?.value;
   if (!token || !hasDb()) return null;
   const [user] = await query<{ id: string; name: string; email: string }>(`select u.id, u.name, u.email from "Session" s join "User" u on u.id = s."userId"
-    where s.id = $1 and s."expiresAt" > (now() at time zone 'utc') and u.role = 'CUSTOMER' and not u.blocked`, [digest(token)]);
+    where s.id = $1 and s."expiresAt" > utc_timestamp(3) and u.role = 'CUSTOMER' and not u.blocked`, [digest(token)]);
   return user ?? null;
 }
 
@@ -79,7 +85,7 @@ export async function currentAdmin(): Promise<Admin | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token || !hasDb()) return null;
   const [admin] = await query<Admin>(`select u.id, u.name, u.role from "Session" s join "User" u on u.id = s."userId"
-    where s.id = $1 and s."expiresAt" > (now() at time zone 'utc') and u.role in ('ADMIN','STAFF') and not u.blocked`, [digest(token)]);
+    where s.id = $1 and s."expiresAt" > utc_timestamp(3) and u.role in ('ADMIN','STAFF') and not u.blocked`, [digest(token)]);
   return admin ?? null;
 }
 

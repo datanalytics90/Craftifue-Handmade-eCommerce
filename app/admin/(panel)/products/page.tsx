@@ -8,7 +8,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
   const q = (await searchParams).q ?? '';
   const rows = await query<{ id: string; name: string; category: string; price: number; stock: number; active: boolean }>(
     `select p.id, p.name, c.name category, p.price, p.stock, p.active from "Product" p join "Category" c on c.id = p."categoryId"
-     where p.name ilike '%' || $1 || '%' order by p.name`, [q]);
+     where lower(p.name) like lower('%' || $1 || '%') order by p.name`, [q]);
   return (
     <>
       <div className="bar"><h1>Products</h1><Link className="pill pill-ink" href="/admin/products/new">Add product</Link></div>

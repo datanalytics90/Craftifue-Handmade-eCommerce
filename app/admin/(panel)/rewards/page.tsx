@@ -8,8 +8,8 @@ export default async function RewardsAdmin() {
   await requireAdmin();
   const s = await getSettings();
   const rows = await query<{ id: string; name: string; email: string; balance: number; earned: number; friends: number }>(`
-    select u.id, u.name, u.email, sum(l.points)::int balance, coalesce(sum(l.points) filter (where l.points > 0), 0)::int earned,
-      (select count(*)::int from "User" f where f."referredBy" = u.id) friends
+    select u.id, u.name, u.email, sum(l.points) balance, coalesce(sum(case when l.points > 0 then l.points end), 0) earned,
+      (select count(*) from "User" f where f."referredBy" = u.id) friends
     from "LoyaltyEntry" l join "User" u on u.id = l."userId" group by u.id order by earned desc limit 200`);
   return (
     <>

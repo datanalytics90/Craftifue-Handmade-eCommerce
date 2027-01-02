@@ -6,7 +6,7 @@ import { setReturn } from '../../actions';
 export default async function Returns() {
   await requireAdmin();
   const rows = await query<{ id: string; orderId: string; number: string; reason: string; status: string; adminNote: string }>(
-    `select r.id, r."orderId", o.number, r.reason, r.status::text, r."adminNote" from "ReturnRequest" r join "Order" o on o.id = r."orderId" order by r."createdAt" desc limit 200`);
+    `select r.id, r."orderId", o.number, r.reason, r.status, r."adminNote" from "ReturnRequest" r join "Order" o on o.id = r."orderId" order by r."createdAt" desc limit 200`);
   return (
     <>
       <h1>Returns</h1>

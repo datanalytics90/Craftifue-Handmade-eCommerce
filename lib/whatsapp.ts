@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { query } from './db';
+import { exec, isDuplicate, query } from './db';
 import { formatINR } from './money';
 import { getSettings } from './settings';
 import { siteUrl } from './mail';
@@ -18,10 +18,15 @@ export async function sendOrderUpdate(orderId: string): Promise<void> {
   const s = await getSettings();
   if (!whatsappReady() || s.whatsappAutoEnabled !== 'true') return;
   const [o] = await query<{ number: string; status: string; phone: string; total: number; accessToken: string; name: string; whatsappOptIn: boolean }>(
-    `select number, status::text status, phone, total, "accessToken", shipping->>'name' name, "whatsappOptIn" from "Order" where id = $1`, [orderId]);
+    `select number, status, phone, total, "accessToken", json_unquote(json_extract(shipping, '$.name')) name, "whatsappOptIn" from "Order" where id = $1`, [orderId]);
   if (!o?.whatsappOptIn || !WORDS[o.status]) return;
-  const first = await query(`insert into "WhatsAppLog" (id, "orderId", kind, status) values ($1,$2,$3,'sending') on conflict ("orderId", kind) do nothing returning id`, [randomUUID(), orderId, o.status]);
-  if (!first.length) return;
+  try {
+    // The unique key on ("orderId", kind) lets only the first caller send.
+    await exec(`insert into "WhatsAppLog" (id, "orderId", kind, status) values ($1,$2,$3,'sending')`, [randomUUID(), orderId, o.status]);
+  } catch (e) {
+    if (isDuplicate(e)) return;
+    throw e;
+  }
   let error = '';
   try {
     const res = await fetch(`https://graph.facebook.com/${process.env.WHATSAPP_API_VERSION || 'v23.0'}/${process.env.WHATSAPP_PHONE_ID}/messages`, {
@@ -36,5 +41,5 @@ export async function sendOrderUpdate(orderId: string): Promise<void> {
   } catch (e) {
     error = (e as Error).message;
   }
-  await query('update "WhatsAppLog" set status = $3, error = $4 where "orderId" = $1 and kind = $2', [orderId, o.status, error ? 'failed' : 'sent', error]);
+  await exec('update "WhatsAppLog" set status = $3, error = $4 where "orderId" = $1 and kind = $2', [orderId, o.status, error ? 'failed' : 'sent', error]);
 }

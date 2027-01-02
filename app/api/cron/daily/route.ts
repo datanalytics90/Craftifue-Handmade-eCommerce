@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { hasDb, query } from '@/lib/db';
+import { exec, hasDb } from '@/lib/db';
 import { birthdayPoints } from '@/lib/loyalty';
 import { sendCartReminders } from '@/lib/reminders';
 
@@ -12,6 +12,6 @@ export async function GET(request: Request) {
   const reminders = await sendCartReminders();
   const birthdays = await birthdayPoints();
   // Keep a year of visit events.
-  await query(`delete from "Event" where "createdAt" < (now() at time zone 'utc') - interval '365 days'`);
+  await exec(`delete from "Event" where "createdAt" < date_sub(utc_timestamp(3), interval 365 day)`);
   return Response.json({ reminders, birthdays });
 }

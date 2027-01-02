@@ -5,7 +5,7 @@ import { moderateReview } from '../../actions';
 export default async function ReviewsAdmin() {
   await requireAdmin();
   const rows = await query<{ id: string; author: string; rating: number; title: string; body: string; status: string; product: string; verified: boolean; media: string[] }>(
-    `select r.id, r.author, r.rating, r.title, r.body, r.status::text, r.verified, r.media, p.name product from "Review" r join "Product" p on p.id = r."productId" where not r.sample order by r.status, r."createdAt" desc limit 300`);
+    `select r.id, r.author, r.rating, r.title, r.body, r.status, r.verified, r.media, p.name product from "Review" r join "Product" p on p.id = r."productId" where not r.sample order by r.status, r."createdAt" desc limit 300`);
   return (
     <>
       <h1>Reviews</h1>
