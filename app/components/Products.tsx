@@ -7,7 +7,7 @@ import ProductCard from './ProductCard';
 export default function Products() {
   const [chip, setChip] = useState<Chip>('all');
   const demoProducts = useCatalog();
-  const shown = filterProducts(demoProducts, chip).slice(0, 4);
+  const shown = filterProducts(demoProducts, chip).slice(0, 5);   // one full row on wide screens
   return (
     <section className="section products" aria-labelledby="products-title">
       <div className="products-head">
