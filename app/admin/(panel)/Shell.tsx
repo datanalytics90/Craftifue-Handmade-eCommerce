@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { logout } from '../actions';
 
 const GROUPS: { name: string; icon: string; links: [string, string][] }[] = [
-  { name: 'Overview', icon: 'M4 13h6V4H4zm10 7h6v-9h-6zM4 20h6v-4H4zm10-12h6V4h-6z', links: [['/admin', 'Dashboard'], ['/admin/analytics', 'Analytics']] },
+  { name: 'Overview', icon: 'M4 13h6V4H4zm10 7h6v-9h-6zM4 20h6v-4H4zm10-12h6V4h-6z', links: [['/admin', 'Dashboard'], ['/admin/analytics', 'Analytics'], ['/admin/reports', 'Reports']] },
   { name: 'Sales', icon: 'M5 8h14l-1 12H6zm4 0a3 3 0 0 1 6 0', links: [['/admin/orders', 'Orders'], ['/admin/returns', 'Returns'], ['/admin/carts', 'Saved carts']] },
   { name: 'Catalogue', icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9', links: [['/admin/products', 'Products'], ['/admin/categories', 'Categories'], ['/admin/reviews', 'Reviews']] },
   { name: 'Customers', icon: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 10a8 8 0 0 1 16 0', links: [['/admin/customers', 'Customers'], ['/admin/messages', 'Messages'], ['/admin/rewards', 'Rewards'], ['/admin/assistant', 'Assistant']] },

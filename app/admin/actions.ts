@@ -13,6 +13,7 @@ import { orderPoints } from '@/lib/loyalty';
 import { sendCartReminders } from '@/lib/reminders';
 import { sendOrderUpdate } from '@/lib/whatsapp';
 import { parseResource, resources } from '@/lib/resources';
+import { readRecords, runImport, type Preview } from '@/lib/import';
 import { isSwitch, SETTING_FIELDS } from '@/lib/settings';
 import { requireAdmin, signIn, signOut } from '@/lib/auth';
 import { hasDb, query } from '@/lib/db';
@@ -94,6 +95,7 @@ export async function saveResource(name: string, id: string | null, _: string, f
   await requireAdmin();
   const r = resources[name];
   if (!r) return 'Unknown list.';
+  if (r.table === 'Coupon') form.set('code', (text(form, 'code').trim() || `CF-${randomUUID().slice(0, 6)}`).toUpperCase());
   const { values, error } = parseResource(r, form);
   if (!values) return error!;
   // Enum columns need the text cast to their type.
@@ -105,6 +107,7 @@ export async function saveResource(name: string, id: string | null, _: string, f
       values ($1, ${r.fields.map((f, i) => cast(f.name, i + 2)).join(', ')}${r.stamp ? `, (now() at time zone 'utc')` : ''})`, [randomUUID(), ...values]);
   } catch (e) {
     if ((e as { code?: string }).code === '23505') return 'That code or address name is already used.';
+    if ((e as { code?: string }).code === '42703') return 'The database needs update 003 before this can be saved.';
     throw e;
   }
   refresh();
@@ -166,4 +169,21 @@ export async function markAnswer(form: FormData) {
   await requireAdmin();
   await query('update "AiQuestion" set correct = $2 where id = $1', [text(form, 'id'), text(form, 'correct') === 'true']);
   revalidatePath('/admin/assistant');
+}
+
+export async function importFile(form: FormData): Promise<Preview> {
+  await requireAdmin();
+  const no = (summary: string): Preview => ({ summary, changes: [], errors: [], applied: false });
+  const kind = text(form, 'kind'), file = form.get('file');
+  if ((kind !== 'stock' && kind !== 'pincodes') || !(file instanceof File)) return no('Choose what to import and a file.');
+  if (file.size > 700_000) return no('That file is over 700 KB. Split it into smaller files.');
+  try {
+    const records = await readRecords(file.name, Buffer.from(await file.arrayBuffer()));
+    const preview = await runImport(kind, records, text(form, 'apply') === 'true');
+    if (preview.applied) refresh();
+    return preview;
+  } catch (e) {
+    console.error('Import failed', (e as Error).message);
+    return no(e instanceof SyntaxError ? 'The JSON file is not valid.' : (e as Error).message.startsWith('Use a ') || (e as Error).message.startsWith('The JSON') ? (e as Error).message : 'The file could not be read or saved. Check it and try again.');
+  }
 }

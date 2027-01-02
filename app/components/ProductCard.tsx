@@ -6,6 +6,7 @@ import type { Product } from '@/lib/filter';
 import { discountPercent, formatINR } from '@/lib/money';
 import { productPhoto } from '@/lib/photos';
 import { track } from '@/lib/track';
+import OfferBadge from './OfferBadge';
 import { CompareButton, SaveButton } from './Extras';
 import { useCart } from './useCart';
 
@@ -19,6 +20,7 @@ export default function ProductCard({ product: p }: { product: Product }) {
         <img src={productPhoto(p)} alt="" loading="lazy" />
       </Link>
       <div className="card-body">
+        <OfferBadge offer={p.offer} />
         <h3><Link href={`/product/${p.slug}`}>{p.name}</Link></h3>
         <div className="card-row">
           <p className="price">

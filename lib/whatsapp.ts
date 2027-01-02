@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { query } from './db';
 import { formatINR } from './money';
-import { getSettings } from './settings';
+import { getSettings, SETTING_DEFAULTS } from './settings';
 import { siteUrl } from './mail';
 
 export const whatsappReady = () => !!(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID);
@@ -10,8 +10,11 @@ const WORDS: Record<string, string> = { CONFIRMED: 'is confirmed', PACKED: 'is p
 /** Indian mobile numbers in the international form WhatsApp needs. */
 export const waNumber = (phone: string) => { const d = phone.replace(/\D/g, ''); return d.length === 10 ? `91${d}` : d; };
 
-export const orderMessage = (o: { number: string; status: string; total: number; accessToken: string; name: string }) =>
-  `Hello ${o.name}, your Craftifue order ${o.number} (${formatINR(o.total)}) ${WORDS[o.status] ?? 'has an update'}. Details: ${siteUrl()}/order/${o.accessToken}`;
+/** The owner's wording from Settings, with {name}, {number}, {total}, {status} and {link} filled in. */
+export function orderMessage(o: { number: string; status: string; total: number; accessToken: string; name: string }, template?: string): string {
+  const values: Record<string, string> = { name: o.name, number: o.number, total: formatINR(o.total), status: WORDS[o.status] ?? 'has an update', link: `${siteUrl()}/order/${o.accessToken}` };
+  return (template?.trim() || SETTING_DEFAULTS.whatsappOrderText!).replace(/\{(\w+)\}/g, (all, key: string) => values[key] ?? all);
+}
 
 /** Sends an approved template through the WhatsApp Cloud API. Only to shoppers who opted in, once per order and status. */
 export async function sendOrderUpdate(orderId: string): Promise<void> {

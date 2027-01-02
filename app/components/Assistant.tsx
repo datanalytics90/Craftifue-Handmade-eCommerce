@@ -26,7 +26,7 @@ async function shrink(file: File): Promise<string> {
 }
 
 export default function Assistant() {
-  const [on, setOn] = useState({ assistant: false, photo: false, whatsapp: '' });
+  const [on, setOn] = useState({ assistant: false, photo: false, whatsapp: '', greeting: '' });
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
@@ -75,7 +75,7 @@ export default function Assistant() {
         <section className="assistant-panel" aria-label="Shopping assistant">
           <header><b>Ask Craftifue</b><button type="button" onClick={() => setOpen(false)} aria-label="Close assistant">×</button></header>
           <div className="assistant-log" ref={log} aria-live="polite">
-            <p className="bubble">Tell me what you need, your budget or who it is for. I can also check your order.</p>
+            <p className="bubble">{on.greeting || 'Tell me what you need, your budget or who it is for. I can also check your order.'}</p>
             {!messages.length && !about && <div className="chips">{IDEAS.map((i) => <button key={i} type="button" onClick={() => send(i)}>{i}</button>)}</div>}
             {messages.map((m, i) => (
               <div key={i} className={m.role === 'user' ? 'mine' : ''}>
@@ -117,7 +117,9 @@ export default function Assistant() {
           <p className="privacy">Questions are saved so we can improve answers. Do not share personal details beyond what order tracking asks for.{voice.supported && ' Voice is turned into text by your browser’s speech service.'}</p>
         </section>
       )}
-      <button type="button" className="assistant-toggle pill pill-ink" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Ask us'}</button>
+      <button type="button" className="assistant-toggle" aria-expanded={open} aria-label={open ? 'Close chat' : 'Chat with us'} title={open ? 'Close chat' : 'Chat with us'} onClick={() => setOpen(!open)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">{open ? <path d="M6 6l12 12M18 6L6 18" /> : <><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z" /><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01" /></>}</svg>
+      </button>
     </div>
   );
 }
